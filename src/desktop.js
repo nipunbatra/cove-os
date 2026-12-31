@@ -11,9 +11,18 @@ const apps={
  notes:['Notes',475,410,334],calendar:['Calendar',800,528,355],tasks:['Reminders',476,492,334],clock:['Clock',445,372,320],
  viewer:['Preview',920,650,345],player:['Player',805,566,350],paint:['Sketch',645,480,369],calc:['Calculator',291,417,260],terminal:['Terminal',660,412,335],python:['Python Lab',940,610,385],settings:['Settings',658,538,335],
  code:['Code',1100,708,360],photos:['Photos',892,602,350],stickies:['Stickies',383,392,285],
- contacts:['Contacts',740,514,345],monitor:['Activity Monitor',735,478,346]
+ contacts:['Contacts',740,514,345],monitor:['Activity Monitor',735,478,346],
+ store:['App Store',950,640,355],convert:['Unit Converter',490,364,310],focus:['Focus Timer',414,407,300],textkit:['Text Tools',630,487,325]
 }
-const pinned=['files','launchpad','browser','writer','sheets','notes','calendar','tasks','clock','viewer','player','paint','calc','terminal','code','python','settings','trash']
+const pinned=['files','launchpad','browser','writer','sheets','notes','calendar','tasks','clock','viewer','player','paint','calc','terminal','code','python','store','settings','trash']
+// Keep app identities separate from the fixed-size Blood frame slots.
+const appIds=Object.keys(apps),multi=['terminal','files','notes','writer']
+const family=id=>id.split('_')[0]
+const extra=new Map()
+const additions=['convert','focus','textkit']
+const installed=id=>!additions.includes(id)||preferences.installed?.includes(id)
+const applications=()=>appIds.filter(installed)
+for(const id of multi)for(let n=2;n<=4;n++)apps[id+'_'+n]=[apps[id][0]+' '+n,...apps[id].slice(1)]
 const ids=Object.keys(apps),desk=$('#desk'),dialog=$('#dialog'),pop=$('#pop')
 const ptr=core.blood_alloc(ids.length*68,16),frames=new Int32Array(core.memory.buffer,ptr,ids.length*12)
 const frame=id=>frames.subarray(ids.indexOf(id)*12,ids.indexOf(id)*12+12)
@@ -21,7 +30,7 @@ const win=id=>$('#win-'+id),content=id=>$('.content',win(id))
 const native=window.webkit?.messageHandlers?.cove
 const actions={}
 const scope='cove.os.v1.'+(location.protocol==='file:'?'offline':location.pathname.replace(/index\.html$/,''))
-let active='',timer,drag,sw=0,sh=0,preferences={night:false,tint:0,brightness:1,size:52,widgets:true,magnify:true,autoHide:false,walls:['valley'],accent:'blue',alerts:[],quiet:false,tasks:[],events:[]},docs=[],loaded=false
+let active='',timer,drag,sw=0,sh=0,preferences={night:false,tint:0,brightness:1,size:52,widgets:true,magnify:true,autoHide:false,walls:['valley'],accent:'blue',alerts:[],quiet:false,volume:.65,muted:false,alertVolume:.35,sounds:true,tasks:[],events:[]},docs=[],loaded=false
 try{
  const saved=JSON.parse(localStorage.getItem(scope))
  if(saved){
@@ -50,7 +59,6 @@ function sync(){
  positionSeam()
  for(const key of ids){
    const f=frame(key),el=win(key),on=f[0]===1
-   $('[data-dock="'+key+'"]')?.classList.toggle('running',!!f[0])
    if(!el)continue
    el.hidden=!on
    el.classList.toggle('front',active===key)
@@ -59,7 +67,12 @@ function sync(){
    el.classList.toggle('onTop',floating.has(key))
    Object.assign(el.style,{zIndex:f[1]+1+(floating.has(key)?200000:0),left:f[2]+'px',top:f[3]+'px',width:f[4]+'px',height:f[5]+'px'})
  }
- $('#appname').textContent=apps[active]?.[0]||'Files'
+ for(const b of $$('[data-dock]',dock)){
+   const n=ids.filter(k=>family(k)===b.dataset.dock&&frame(k)[0]).length
+   b.classList.toggle('running',!!n)
+   b.dataset.windows=n
+ }
+ $('#appname').textContent=apps[family(active)]?.[0]||'Files'
 }
 function send(id,op,a=0,b=0){
  const i=Math.max(ids.indexOf(id),0)
@@ -68,7 +81,7 @@ function send(id,op,a=0,b=0){
 }
 function create(id){
  const el=document.createElement('section')
- el.className='window';el.id='win-'+id;el.dataset.app=id;el.dataset.started=Date.now()
+ el.className='window';el.id='win-'+id;el.dataset.app=id;el.dataset.family=family(id);el.dataset.started=Date.now()
  el.innerHTML='<div class="top"><div class="lights">'+[['close','×','Close'],['mini','−','Minimize'],['zoom','↗','Zoom · Hold the pointer here for layouts']].map(([k,s,t])=>cmd(k,s,'aria-label="'+t+'" title="'+t+'"')).join('')+'</div><span class="title">'+apps[id][0]+'</span><div class="tools"></div></div><div class="content"></div><div class="resize"></div>'
  desk.append(el)
  const f=frame(id),info=apps[id]
@@ -77,6 +90,11 @@ function create(id){
  let x=(sw-width)*.5,y=(sh-height)*.45
  if(id==='files'&&sw>970){width=Math.min(732,Math.round(sw*.62));x=(sw-width)*.54;y=sh*.2}
  if(id==='notes'&&sw>870){width=Math.min(462,Math.round(sw*.364));x=sw*.555;y=sh*.34}
+ if(extra.has(id)&&sw>680){
+   const last=win(active)&&frame(active)
+   x=Math.min(sw-width,Math.max(0,(last?.[2]??x)+28))
+   y=Math.min(sh-height,Math.max(0,(last?.[3]??y)+28))
+ }
  owners[ids.indexOf(id)]=current
  f.set([0,0,Math.round(x),Math.round(y),width,height,0,0,0,0,0,info[3]])
  return el
@@ -84,37 +102,40 @@ function create(id){
 function launch(id){
  if(id==='launchpad')return actions.launchpad()
  if(id==='trash')return changeFolder('trash')
- if(!Object.hasOwn(apps,id))return
+ if(!Object.hasOwn(apps,id)||!installed(id))return
+ if(id!==family(id)&&!extra.has(id))return
  if(active!==id)document.activeElement?.blur()
  if(elsewhere(id)&&!resuming)switchSpace(homeOf(id))
  let el=win(id)
  const fresh=!el
- if(fresh){el=create(id);if(draggableApp(id)&&!favorites().includes(id)){drawDock();geometry()}}
+ if(fresh){el=create(id);if(draggableApp(family(id))&&!favorites().includes(family(id))){drawDock();geometry()}}
  send(id,0)
  if(fresh){
-    builders[id]()
+    if(extra.has(id))buildExtra(id);else builders[id]()
     if(!matchMedia('(prefers-reduced-motion: reduce)').matches)el.animate([{opacity:0,transform:'translateY(18px) scale(.96)'},{opacity:1,transform:'none'}],{duration:195,easing:'ease-out'})
  }
  if(id==='files'&&fresh)drawFiles()
- if(id==='terminal')$('#shellInput').focus()
+ if(family(id)==='terminal')$('input',content(id))?.focus()
 }
 function closeApp(id=active){
  if(!id||!win(id))return
  if(id==='code'){ide?.destroy();ide=null}
  if(id==='photos')disposePhotos()
+ if(id==='focus')focusClock.until=0
  if(id==='monitor')clearInterval(monitorInterval)
  if(id==='browser')disposeBrowser()
  if(id==='finch')browserCleanup?.()
  if(id==='viewer'||id==='player')disposeMedia(id)
- if(id==='python'||id==='terminal')stopPython(id)
+ if(id==='python'||family(id)==='terminal')stopPython(id)
+ extra.delete(id)
  floating.delete(id)
  win(id).remove()
- if(draggableApp(id)&&!favorites().includes(id)){drawDock();geometry()}
+ if(draggableApp(family(id))&&!favorites().includes(family(id))){drawDock();geometry()}
  send(id,2)
 }
 function mini(id){
  if(!id)return
- const el=win(id),to=$('[data-dock="'+id+'"]')||$('#dock'),r=el.getBoundingClientRect(),d=to.getBoundingClientRect()
+ const el=win(id),to=$('[data-dock="'+family(id)+'"]')||$('#dock'),r=el.getBoundingClientRect(),d=to.getBoundingClientRect()
  if(!el.animate||matchMedia('(prefers-reduced-motion: reduce)').matches)return send(id,1)
  const end='translate('+(d.left-r.left-r.width*.5)+'px,'+(d.top-r.top-r.height*.5)+'px) scale(.12)'
  el.animate([{transform:'none',opacity:1},{transform:end,opacity:.12}],{duration:185,easing:'ease-in'}).onfinish=()=>{if(overview.hidden&&el===win(id))send(id,1)}
@@ -123,7 +144,7 @@ function desktop(){
  installUI()
  drawDock()
  desk.insertAdjacentHTML('afterbegin','<div id="widgets"></div><div id="shortcuts"></div><div id="snap" hidden></div>')
- buildMenu();applyPrefs();geometry();refreshDesktop();widgets()
+ buildMenu();syncSound();applyPrefs();geometry();refreshDesktop();widgets()
  if(!restoreWindows())launch('files')
  scheduleAlerts()
  document.body.dataset.ready='yes'
@@ -185,7 +206,13 @@ document.addEventListener('click',e=>{
 function dispatch(key,el){
  if(key!=='overview')endOverview()
  const [op,arg,extra]=key.split(':')
- if(op==='launch')return launch(arg)
+ if(op==='launch'){
+   if(el?.dataset.dock&&multi.includes(arg)){
+     const recent=runningApps().find(id=>family(id)===arg&&!elsewhere(id))||runningApps().find(id=>family(id)===arg)
+     if(recent)return launch(recent)
+   }
+   return launch(arg)
+ }
  if(op==='closeCurrent')return active==='browser'?actions.webClose():active==='code'?actions.closeSource():closeApp()
  if(op==='close')return closeApp()
  if(op==='mini')return mini(active)
@@ -204,6 +231,7 @@ document.addEventListener('keydown',e=>{
  if(e.altKey&&e.key==='Tab'){e.preventDefault();actions.overview();return}
  if(!(e.ctrlKey||e.metaKey))return
  const k=e.key.toLowerCase()
+ if(k==='n'&&e.shiftKey){e.preventDefault();return actions.newWindow()}
  if(k==='o'){e.preventDefault();return actions.import()}
  if(['m','k','s','n','e'].includes(k)){
    e.preventDefault();dispatch(({m:'mini',k:'spot',s:'exportActive',n:'newFile',e:'overview'})[k])

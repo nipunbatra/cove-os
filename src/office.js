@@ -13,11 +13,12 @@ function openOffice(id){
  const d=lookup(id)
  if(!d||d.deleted)return
  const app=d.type
+ for(const [id,state] of extra)if(state.doc===d.id)return launch(id)
  writers[app]=d.id
  if(win(app)){launch(app);builders[app]()}else launch(app)
 }
 function officeDoc(app){
- const all=docs.filter(d=>d.type===app&&!d.deleted)
+ const all=docs.filter(d=>d.type===app&&!d.deleted&&![...extra.values()].some(v=>v.doc===d.id))
  const d=all.find(d=>d.id===writers[app])||all[0]||addFile('Untitled '+officeNames[app],'',app)
  writers[app]=d.id
  const n=officeNames[app].toLowerCase()
@@ -30,10 +31,10 @@ function officeDoc(app){
  input.onblur=()=>input.value=d.name
  return d
 }
-function changed(d){
+function changed(d,id=d.type==='py'?'python':d.type){
  d.time=Date.now()
  const ok=persist()
- const status=$('.saveMark',win(d.type==='py'?'python':d.type))
+ const status=$('.saveMark',win(id))
  if(status)status.textContent=ok?'Saved to Files':'Unsaved · export a copy'
  drawFiles()
 }
@@ -43,7 +44,7 @@ actions.newOffice=app=>{
  $('.officeName',win(app)).focus()
 }
 actions.officeList=(app,el)=>popup(el,docs.filter(d=>!d.deleted&&d.type===app).map(d=>row('document:'+d.id,esc(d.name))).join('')+sep+row('newOffice:'+app,'New '+officeNames[app]))
-actions.newFile=()=>active==='stickies'?actions.stickyNew():active==='contacts'?actions.addContact():active==='code'?actions.codeCreate():active==='writer'||active==='sheets'?actions.newOffice(active):actions.newnote()
+actions.newFile=()=>extra.has(active)?actions.newWindow():active==='stickies'?actions.stickyNew():active==='contacts'?actions.addContact():active==='code'?actions.codeCreate():active==='writer'||active==='sheets'?actions.newOffice(active):actions.newnote()
 
 // Rewrite editing output with a small set of inert tags and text alignment.
 // Pasted material is always plain text. No user-provided scripts are executed.
@@ -73,11 +74,13 @@ const paperCSS='body{font:17px/1.62 Georgia,serif;color:#202634;max-width:680px;
 function writerHTML(d){
  return '<!doctype html><html><head><meta charset="utf-8"><title>'+esc(d.name)+'</title><style>'+paperCSS+'</style></head><body>'+cleanDocument(d.text)+'</body></html>'
 }
-builders.writer=()=>{
- const d=officeDoc('writer'),c=content('writer')
+builders.writer=()=>buildWriter('writer',officeDoc('writer'))
+function buildWriter(id,d){
+ const c=content(id),suffix=id==='writer'?'':id
+
  const formats=[['bold','<b>B</b>','Bold'],['italic','<i>I</i>','Italic'],['underline','<u>U</u>','Underline'],['justifyLeft',sym('alignLeft'),'Align left'],['justifyCenter',sym('alignCenter'),'Center'],['justifyRight',sym('alignRight'),'Align right'],['insertUnorderedList',sym('list'),'Bullets'],['insertOrderedList','1.','Numbered list'],['undo',sym('undo'),'Undo'],['redo',sym('redo'),'Redo']]
- c.innerHTML='<div class="ribbon"><select id="paragraph" aria-label="Paragraph style"><option value="p">Body</option><option value="h1">Title</option><option value="h2">Heading</option><option value="blockquote">Quote</option></select>'+formats.map(([k,label,t],i)=>(i%3===0?'<i></i>':'')+'<button data-format="'+k+'" title="'+t+'" aria-label="'+t+'">'+label+'</button>').join('')+'</div><div class="paperScroll"><article aria-label="Document body" id="paper" contenteditable="true" spellcheck="true"></article></div><footer class="officeFoot"><span id="words"></span><span class="spacer"></span><span class="saveMark">Saved to Files</span></footer>'
- const paper=$('#paper')
+ c.innerHTML='<div class="ribbon"><select id="paragraph'+suffix+'" aria-label="Paragraph style"><option value="p">Body</option><option value="h1">Title</option><option value="h2">Heading</option><option value="blockquote">Quote</option></select>'+formats.map(([k,label,t],i)=>(i%3===0?'<i></i>':'')+'<button data-format="'+k+'" title="'+t+'" aria-label="'+t+'">'+label+'</button>').join('')+'</div><div class="paperScroll"><article aria-label="Document body" class="paper" id="paper'+suffix+'" contenteditable="true" spellcheck="true"></article></div><footer class="officeFoot"><span id="words'+suffix+'"></span><span class="spacer"></span><span class="saveMark">Saved to Files</span></footer>'
+ const paper=$('#paper'+suffix)
  paper.innerHTML=cleanDocument(d.text)
  const count=()=>{
    const text=paper.innerText.replace(/\s+/gu,' ')
@@ -89,20 +92,20 @@ builders.writer=()=>{
      n+=core.word_count(scratch,slice.length)
      if(i&&data[i]!==32&&data[i-1]!==32)n--
    }
-   $('#words').textContent=n+' word'+(n===1?'':'s')+'   ·   '+Array.from(text).length+' characters'
+   $('#words'+suffix).textContent=n+' word'+(n===1?'':'s')+'   ·   '+Array.from(text).length+' characters'
  }
  function syncFormat(){
    if(!paper.contains(getSelection()?.anchorNode))return
    const tag=document.queryCommandValue('formatBlock').toLowerCase()
-   $('#paragraph').value=['h1','h2','blockquote'].includes(tag)?tag:'p'
+   $('#paragraph'+suffix).value=['h1','h2','blockquote'].includes(tag)?tag:'p'
    for(const b of $$('[data-format]',c))b.classList.toggle('chosen',document.queryCommandState(b.dataset.format))
  }
- const edit=()=>{d.text=cleanDocument(paper.innerHTML);changed(d);count();syncFormat()}
+ const edit=()=>{d.text=cleanDocument(paper.innerHTML);changed(d,id);count();syncFormat()}
  paper.oninput=edit
  paper.onkeyup=paper.onmouseup=syncFormat
  paper.onpaste=e=>{e.preventDefault();document.execCommand('insertText',false,e.clipboardData.getData('text/plain'))}
  paper.ondrop=e=>e.preventDefault()
- $('#paragraph').onchange=e=>{const t=e.target.value;paper.focus();document.execCommand('formatBlock',false,t);edit()}
+ $('#paragraph'+suffix).onchange=e=>{const t=e.target.value;paper.focus();document.execCommand('formatBlock',false,t);edit()}
  for(const b of $$('[data-format]',c)){
    b.onmousedown=e=>e.preventDefault()
    b.onclick=()=>{paper.focus();document.execCommand(b.dataset.format,false);edit()}

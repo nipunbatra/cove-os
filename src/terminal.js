@@ -8,16 +8,18 @@ actions.shellHere=key=>{
 }
 function buildShell(c,id,initial){
  const main=id==='terminal'
- const prefix=main?'':'code-'
+ const prefix=main?'':id+'-'
  c.innerHTML='<pre id="'+prefix+'termLog"></pre><form id="'+prefix+'termForm"><b id="'+prefix+'prompt"></b><input id="'+prefix+'shellInput" autocomplete="off" spellcheck="false" autocapitalize="off" aria-label="'+(main?'Terminal command':'Editor terminal command')+'"></form>'
  const input=$('input',c),log=$('pre',c),label=$('b',c)
  const write=t=>{log.textContent=(log.textContent+t+'\n').slice(-120000);c.scrollTop=c.scrollHeight}
  let cwd=initial,python=false,block=[],running=false,hist=[],n=0
  const prompt=()=>{
+   if(extra.has(id))extra.get(id).folder=cwd
+   if(id!=='code')saveWindows()
    label.textContent=python?(block.length?'...':'>>>'):'guest@cove '+(cwd==='home'?'~':directory(cwd))+' %'
    c.scrollTop=c.scrollHeight
  }
- write('Cove OS 1.3  ·  Type help for commands or code . to edit this folder.\n')
+ write('Cove OS 1.4  ·  Type help for commands or code . to edit this folder.\n')
  prompt()
  function execute(code,interactive=false,file=null){
    running=true
@@ -74,7 +76,7 @@ function buildShell(c,id,initial){
    }
    const key=text.split(/\s+/)[0],tail=text.slice(key.length).trim(),arg=trim(tail)
    const d=get(arg)
-   const app=ids.find(k=>k===arg.toLowerCase()||apps[k][0].toLowerCase()===arg.toLowerCase())
+   const app=applications().find(k=>k===arg.toLowerCase()||apps[k][0].toLowerCase()===arg.toLowerCase())
    const save=(name,data,append=false)=>{
      const target=get(name)
      if(!name||name.length>90)return write('Choose a shorter file name.')
@@ -111,7 +113,7 @@ function buildShell(c,id,initial){
       break
     }
     case 'ls':write(cwd==='home'?'Desktop/   Documents/   Downloads/   Pictures/':list().map(d=>d.name+(d.type==='folder'?'/':'')).join('\n'));break
-    case 'apps':write(ids.map(k=>apps[k][0]).join('   '));break
+    case 'apps':write(applications().map(k=>apps[k][0]).join('   '));break
     case 'cat':write(d&&d.type!=='folder'?asText(d):'File not found');break
     case 'touch':if(!d)save(arg,'');break
     case 'mkdir':if(!arg||d)write('Choose a new folder name.');else addFile(arg,'','folder',where());break
@@ -154,6 +156,7 @@ function buildShell(c,id,initial){
  }
  c.onclick=()=>{if(!window.getSelection().toString())input.focus()}
  return {
+   folder:()=>cwd,
    change:key=>{cwd=key;prompt()},
    focus:()=>input.focus(),write,
    run:d=>{

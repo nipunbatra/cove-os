@@ -16,7 +16,7 @@ function switchSpace(n,moving='',removed=-1,animate=true){
  current=n
  active=ids[core.workspace(ptr,frames.length,ownersPtr,ids.length,n,ids.indexOf(moving),removed)]||''
  sync()
- applyWallpaper()
+ applyWallpaper();widgets()
  saveWindows()
  if(animate){
    if(previous!==current)entering([{transform:'translateX('+(n>previous?10:-10)+'%)',opacity:.42},{transform:'translateX(0)',opacity:1}],310)
@@ -50,6 +50,7 @@ actions.lessSpace=k=>{
  const n=+k
  if(spaces<=1||n<0||n>=spaces)return
  preferences.spaces=--spaces
+ preferences.boards?.splice(n,1)
  preferences.walls.splice(n,1);preferences.ratios.splice(n,1)
  persist()
  switchSpace(current>n?current-1:Math.min(current,spaces-1),'',n)
@@ -93,12 +94,12 @@ document.addEventListener('keydown',e=>{
 // Running, unpinned apps stay accessible in a separate section.
 const dock=$('#dock')
 const fixed=['files','launchpad','trash']
-const draggableApp=id=>ids.includes(id)&&!fixed.includes(id)
+const draggableApp=id=>appIds.includes(id)&&installed(id)&&!fixed.includes(id)
 const favorites=()=>preferences.pins||pinned.filter(draggableApp)
 const dockName=id=>apps[id]?.[0]||(id==='launchpad'?'Launchpad':'Trash')
 function drawDock(){
  const pins=favorites()
- const rest=ids.filter(id=>draggableApp(id)&&!pins.includes(id)&&win(id))
+ const rest=applications().filter(id=>draggableApp(id)&&!pins.includes(id)&&ids.some(k=>family(k)===id&&win(k)))
  const list=['files','launchpad',...pins,...(rest.length?['|',...rest]:[]),'|','trash']
  dock.innerHTML=list.map(id=>id==='|'?'<i></i>':cmd('launch:'+id,art(id),'data-dock="'+id+'" aria-label="'+dockName(id)+'" draggable="'+draggableApp(id)+'"')).join('')
  for(const id of ids)$('[data-dock="'+id+'"]')?.classList.toggle('running',!!win(id))
@@ -119,7 +120,7 @@ dock.addEventListener('contextmenu',e=>{
  e.preventDefault();endOverview()
  if(!b)return popupAt(e.clientX,e.clientY,row('pref:dock','Dock Settings…'))
  const id=b.dataset.dock,label=dockName(id),running=win(id)
- const options=row('launch:'+id,'Open '+label)+(id==='trash'?row('emptyTrash','Empty Trash…'):'')+
+ const options=windowOptions(id)+row('launch:'+id,'Open '+label)+(id==='trash'?row('emptyTrash','Empty Trash…'):'')+
  (running?row('quit:'+id,'Close '+label):'')+
  (draggableApp(id)?sep+row('pin:'+id,favorites().includes(id)?'Remove from Dock':'Keep in Dock'):'')+
  (elsewhere(id)?row('moveWindow:'+current+':'+id,'Bring to This Desktop'):'')+

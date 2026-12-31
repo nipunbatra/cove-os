@@ -1,0 +1,50 @@
+namespace cove
+
+// The high digit selects a dimension. Temperature (3) has an offset as
+// well as a scale. All other groups use a common base unit per dimension.
+priv fn scale(unit: u32) -> f64 {
+    match unit {
+        10 => 1000.0, 11 => 1.0, 12 => 0.01, 13 => 0.001,
+        14 => 1609.344, 15 => 0.3048, 16 => 0.0254,
+        20 => 1.0, 21 => 0.001, 22 => 0.45359237, 23 => 0.028349523125,
+        40 => 3600.0, 41 => 60.0, 42 => 1.0, 43 => 0.001, 44 => 86400.0,
+        50 => 1.0, 51 => 1000.0, 52 => 1000000.0, 53 => 1000000000.0,
+        54 => 1024.0, 55 => 1048576.0, 56 => 1073741824.0,
+        60 => 1.0, 61 => 1.609344, 62 => 3.6,
+        _ => std.f64.NAN,
+    }
+}
+
+@export("convert_unit")
+pub fn convert_unit(value: f64, source: u32, target: u32) -> f64 {
+    if source/10 != target/10 || !std.f64.is_finite(value) { return std.f64.NAN }
+    if source/10 == 3 {
+        let c = match source {
+            30 => value, 31 => (value-32.0)*5.0/9.0,
+            32 => value-273.15, _ => std.f64.NAN,
+        }
+        return match target {
+            30 => c, 31 => c*9.0/5.0+32.0,
+            32 => c+273.15, _ => std.f64.NAN,
+        }
+    }
+    value * (scale(source) / scale(target))
+}
+
+test "unit dimensions and scale factors" {
+    assert convert_unit(1.0,14,11) == 1609.344
+    assert convert_unit(1.0,20,21) == 1000.0
+    assert convert_unit(1.0,44,41) == 1440.0
+    assert convert_unit(1.0,56,50) == 1073741824.0
+    assert convert_unit(10.0,62,60) == 36.0
+}
+test "temperature offsets" {
+    assert convert_unit(-40.0,31,30) == -40.0
+    assert convert_unit(100.0,30,31) == 212.0
+    assert convert_unit(0.0,30,32) == 273.15
+}
+test "invalid unit or incompatible dimension" {
+    assert !std.f64.is_finite(convert_unit(1.0,10,20))
+    assert !std.f64.is_finite(convert_unit(1.0,39,30))
+    assert !std.f64.is_finite(convert_unit(1.0,19,11))
+}

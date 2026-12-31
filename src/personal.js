@@ -6,7 +6,7 @@ function saveWindows(){
  try{
    const open=ids.filter(win).map(id=>[id,[...frame(id)],homeOf(id)]).sort((a,b)=>a[1][1]-b[1][1])
    const media={viewer:mediaState.viewer.doc?.id,player:mediaState.player.doc?.id}
-   sessionStorage.setItem(scope+'.session',JSON.stringify({open,current,media,pinnedWindows:[...floating],where:locationKey,writer:writers.writer,sheets:writers.sheets,noteID,scriptID}))
+   sessionStorage.setItem(scope+'.session',JSON.stringify({open,current,prefPage,cwd:terminal?.folder(),media,extras:Object.fromEntries(extra),pinnedWindows:[...floating],where:locationKey,writer:writers.writer,sheets:writers.sheets,noteID,scriptID}))
  }catch{}
 }
 function restoreWindows(){
@@ -14,14 +14,25 @@ function restoreWindows(){
  try{
    const saved=JSON.parse(sessionStorage.getItem(scope+'.session'))
    if(saved?.open){
+     if(Object.hasOwn(paneNames,saved.prefPage))prefPage=saved.prefPage
      locationKey=saved.where||'home'
      writers.writer=saved.writer;writers.sheets=saved.sheets;noteID=saved.noteID;scriptID=saved.scriptID
+     // Reserve documents before primary windows choose a fallback in z-order.
+     for(const [id,props] of saved.open){
+       if(!ids.includes(id)||family(id)===id||props.length!==12)continue
+       const state=saved.extras?.[id]
+       if(state&&canRestoreExtra(id,state))extra.set(id,state)
+     }
      for(const [id,props,owner] of saved.open){
        if(!ids.includes(id)||props.length!==12)continue
        if(saved.media?.[id]&&['viewer','player'].includes(id)){
          mediaState[id].first=mediaFor(id).find(d=>d.id===saved.media[id])
        }
-       launch(id);frame(id).set(props);owners[ids.indexOf(id)]=owner>=0&&owner<spaces?owner:0;count++
+       if(!installed(id))continue
+       if(family(id)!==id&&!extra.has(id))continue
+       launch(id)
+       if(id==='terminal'&&(saved.cwd==='home'||saved.cwd&&validFolder(saved.cwd)))terminal.change(saved.cwd)
+       frame(id).set(props);owners[ids.indexOf(id)]=owner>=0&&owner<spaces?owner:0;count++
      }
      for(const id of saved.pinnedWindows||[])if(ids.includes(id)&&win(id))floating.add(id)
      switchSpace(Math.min(saved.current||0,spaces-1),'',-1,false)
@@ -51,10 +62,11 @@ function widgets(){
  const now=new Date()
  const nums=Array.from({length:12},(_,i)=>'<text x="'+(75+56*Math.sin(i*Math.PI/6))+'" y="'+(80-56*Math.cos(i*Math.PI/6))+'">'+(i||12)+'</text>').join('')
  const face='<svg viewBox="0 0 150 150"><circle cx="75" cy="75" r="72" fill="#fbfbfb"/><circle cx="75" cy="75" r="67" stroke="#383d45" stroke-width="4" stroke-dasharray="1 6.016" fill="none"/>'+nums+'<g stroke="#20242a" stroke-linecap="round"><path id="hrHand" d="M75 80V39" stroke-width="5"/><path id="mnHand" d="M75 80V20" stroke-width="4"/><path id="scHand" d="M75 87V11" stroke="#ff8501" stroke-width="1.6"/><circle cx="75" cy="75" r="3" fill="#ff9500"/></g></svg>'
- $('#widgets').innerHTML=cmd('launch:clock',face,'class="analog" aria-label="Open Clock"')+cmd('launch:calendar','<strong>'+now.toLocaleString('en-US',{month:'long'})+'</strong>'+monthGrid(dateKey(now),true),'class="widgetMonth" aria-label="Open Calendar"')
+ arrangeWidgets(face,now)
  updateTime()
 }
 function updateTime(){
+ tickFocus();refreshWidgetData()
  const now=new Date()
  for(const [id,angle] of [['hr',(now.getHours()+now.getMinutes()/60)*30],['mn',now.getMinutes()*6],['sc',now.getSeconds()*6]])$('#'+id+'Hand')?.setAttribute('transform','rotate('+angle+' 75 75)')
  for(const b of $$('[data-zone]'))b.textContent=now.toLocaleTimeString('en-GB',{timeZone:b.dataset.zone})
@@ -120,7 +132,7 @@ actions.launchpad=()=>{
  dialogBox(tool('quitDialog','close','Close Launchpad')+'<input class="entry" aria-label="Find an app" placeholder="Search applications"><div class="launchGrid"></div>','launcher')
  const q=$('input',dialog)
  function filter(){
-   $('.launchGrid').innerHTML=ids.filter(id=>apps[id][0].toLowerCase().includes(q.value.toLowerCase())).map(id=>cmd('start:'+id,art(id)+apps[id][0])).join('')||'<p>No matches</p>'
+   $('.launchGrid').innerHTML=applications().filter(id=>apps[id][0].toLowerCase().includes(q.value.toLowerCase())).map(id=>cmd('start:'+id,art(id)+apps[id][0])).join('')||'<p>No matches</p>'
  }
  filter();q.focus();q.oninput=filter
  q.onkeydown=e=>{if(e.key==='Enter')$('.launchGrid button')?.click()}

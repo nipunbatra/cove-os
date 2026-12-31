@@ -44,11 +44,11 @@ actions.starFolder=k=>{
  preferences.starred=folderStars().includes(k)?folderStars().filter(x=>x!==k):[...folderStars(),k]
  persist();drawFiles()
 }
-const fileTiles=()=>$$('.filesBody .item[data-doc]').filter(el=>el.dataset.doc)
+const fileTiles=()=>$$('#win-files .filesBody .item[data-doc]').filter(el=>el.dataset.doc)
 function markFiles(){
  const set=selectedDocs()
  selected=set.at(-1)||null
- for(const el of $$('.filesBody .item')){
+ for(const el of $$('#win-files .filesBody .item')){
    const on=picked.has(+el.dataset.doc)
    el.classList.toggle('picked',on)
    el.setAttribute('aria-pressed',on)
@@ -149,12 +149,25 @@ actions.fileInfo=id=>{
 }
 function fileTools(d){
  const key=d.type==='folder'?folderKey(d):inFolder(d)
- return (sourceDoc(d)||d.type==='folder'?row('editCode:'+d.id,'Open in Code'):'')+row('shellHere:'+key,'Open in Terminal')+
+ return ((['folder','writer'].includes(d.type)||d.type==='txt'&&codeMode(d)==null)?row('openExtra:'+d.id,'Open in New Window'):'')+(sourceDoc(d)||d.type==='folder'?row('editCode:'+d.id,'Open in Code'):'')+row('shellHere:'+key,'Open in Terminal')+
    (d.type==='folder'?row('starFolder:'+key,folderStars().includes(key)?'Remove from Sidebar':'Pin to Sidebar'):'')+row('fileInfo:'+d.id,'Get Info')+sep+
    row('batch:copy:'+d.id,'Copy','⌘C')+row('batch:cut:'+d.id,'Cut','⌘X')+(fileClipboard&&d.type==='folder'?row('pasteFiles:'+key,'Paste Here'):'')
 }
+// Consult the active folder even when a redraw has removed the focused row.
+function fileSelection(){
+ if(family(active)!=='files')return null
+ return active==='files'?selected:win(active)?.selection?.()
+}
+function fileCommand(k){
+ const item=fileSelection()
+ if(k==='i')return item?'fileInfo:'+item.id:null
+ if(k==='v')return 'pasteFiles'+(active==='files'?'':':'+extra.get(active).folder)
+ if(k==='a')return active==='files'?'allFiles':null
+ if(!['c','x'].includes(k)||!item)return null
+ return (k==='c'?'batch:copy':'batch:cut')+(active==='files'?'':':'+item.id)
+}
 document.addEventListener('keydown',e=>{
- if(active!=='files'||!overview.hidden||dialog.open||e.target.closest('input,textarea,[contenteditable]')||!(e.metaKey||e.ctrlKey))return
- const op=({a:'allFiles',x:'batch:cut',c:'batch:copy',v:'pasteFiles',i:selected?'fileInfo:'+selected.id:null})[e.key.toLowerCase()]
+ if(family(active)!=='files'||!overview.hidden||dialog.open||e.target.closest('input,textarea,[contenteditable]')||!(e.metaKey||e.ctrlKey))return
+ const op=fileCommand(e.key.toLowerCase())
  if(op){e.preventDefault();dispatch(op)}
 })

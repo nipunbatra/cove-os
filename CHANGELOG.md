@@ -2,6 +2,18 @@
 
 The [live desktop](https://nipunbatra.github.io/cove-os/) follows the main branch. Version numbers identify releases that can be reproduced from a Git tag.
 
+## 1.4.0 · More windows, sound and an App Store
+
+Play **Tides** in Player, click the speaker in the menu bar and drag the volume slider. Open **Writer**, choose **File → New Window**, then right-click the green button and pair the two documents.
+
+- **Multiple windows.** Open up to four windows each for Files, Notes, Writer and Terminal. Each window keeps its own folder or document. Tile two windows of the same app, move one to another desktop or choose a window from the Dock’s context menu. A reload restores the layout and folder paths. Terminal starts a fresh shell.
+- **App Store.** Discover the 22 included apps and add Unit Converter, Focus Timer and Text Tools on this device. These tools ship in the offline build. Remove an optional app in Installed. Saved files stay in Files.
+- **Spotlight.** Press Command-K or Control-K to search apps, file names, text, contacts, events, reminders and bookmarks. Try `12 km to mi`, `(8+3)*7` or `Edit Widgets`. Unit Converter and Spotlight share a Blood module for six measurement categories.
+- **Quick Look.** Press Space on a file or folder. Browse a selection with the arrow keys. View CSV, TSV and calculated sheet values as tables, read simple Markdown, inspect color-coded source and preview formatted JSON.
+- **Widgets.** Right-click the desktop or open View → Edit Widgets. Pick the widgets for each desktop, reorder them and choose a size. Notes, Reminders, Recent Files, Photos and Now Playing join Clock and Calendar.
+- **Sound.** The menu bar now controls playback, seeking, mute and volume. Adjust alert sounds in Settings. Focus silences notifications. The Tides sample includes a synthesized surf track that you can also play as a standalone WAV.
+- **Verification.** The desktop suites now cover the App Store, multiple window lifecycles, Spotlight, previews, widget layouts, audio signals and upgrades from 1.3. The [feature audit and milestones](AUDIT.md) track remaining gaps.
+
 ## 1.3.0 · Code and a more flexible desktop
 
 Open **Terminal**, enter `code answer.py`, type `print(6*7)` in the editor and click **Run**. The terminal below the editor prints `42`. Look in **Files → Documents** to find the script.

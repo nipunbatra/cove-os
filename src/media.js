@@ -7,7 +7,8 @@ const samples=[
  {id:'pacific',name:'Pacific Coast.webp',type:'image'},
  {id:'summit',name:'Winter Light.webp',type:'image'},
  {id:'guide',name:'Welcome.pdf',type:'pdf'},
- {id:'tides',name:'Tides.mp4',type:'video'}
+ {id:'tides',name:'Tides.mp4',type:'video'},
+ {id:'surf',name:'Surf.wav',type:'audio'}
 ]
 const mediaById=k=>samples.find(d=>d.id===k)||lookup(k)
 const inPlayer=d=>d?.type==='audio'||d?.type==='video'
@@ -54,7 +55,7 @@ function forgetBlob(k){
 async function mediaBlob(d){
  if(samples.includes(d)){
    if(d.type==='image')return new Blob([bytes(DATA.photos[d.id])],{type:'image/webp'})
-   return new Blob([bytes(DATA[d.id])],{type:d.type==='pdf'?'application/pdf':'video/mp4'})
+   return new Blob([bytes(DATA[d.id])],{type:d.type==='pdf'?'application/pdf':d.type==='audio'?'audio/wav':'video/mp4'})
  }
  if(d.type==='png')return new Blob([bytes(d.text.split(',')[1])],{type:'image/png'})
  const blob=tempFiles.get(d.text)||await storage('get',d.text)
@@ -105,6 +106,7 @@ function disposeMedia(app){
  state.paint?.cancel()
  state.loading?.destroy()?.catch(()=>{})
  mediaState[app]={}
+ if(app==='player')syncSound()
 }
 function showMedia(d){
  if(!live(d))return
@@ -280,12 +282,14 @@ function playTrack(s,auto){
  const clock=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')
  const update=()=>{
     if(mediaState.player!==s)return
+    updateNowPlaying(video)
     $('#playTime').textContent=clock(video.currentTime)+' / '+clock(Number.isFinite(video.duration)?video.duration:0)
     $('[data-do=togglePlayback]').innerHTML=sym(video.paused?'play':'pause')
  }
  video.onplay=video.onpause=video.ontimeupdate=video.onloadedmetadata=update
  video.onended=()=>{const list=mediaFor('player');if(list.indexOf(s.doc)+1<list.length)actions.track(1);else alertUser('player','Playback finished',s.doc.name)}
  $('#speed').onchange=e=>video.playbackRate=+e.target.value
+ attachVolume(video)
  video.src=s.url
  if(auto)video.play().catch(()=>{})
 }
@@ -315,12 +319,13 @@ document.addEventListener('keydown',e=>{
 })
 let lookURL=''
 function clearLook(){
+ for(const v of $$('audio,video',dialog)){v.pause();v.removeAttribute('src');v.load()}
  if(lookURL){URL.revokeObjectURL(lookURL);lookURL=''}
 }
 dialog.addEventListener('close',clearLook)
-async function quickMedia(d){
+async function quickMedia(d,header){
  clearLook()
- dialogBox('<header>'+tool('quitDialog','close','Close preview')+art(fileIcon(d))+'<b class="ell">'+esc(d.name)+'</b><span class="spacer"></span>'+cmd('openPreview:'+d.id,'Open','class="btn"')+'</header><div id="peekFile">Opening…</div>','quick')
+ dialogBox(header+'<div id="peekFile">Opening…</div>','quick')
  const host=$('#peekFile')
  try{
    const file=await mediaBlob(d)
@@ -340,6 +345,7 @@ async function quickMedia(d){
    }else{
      const item=document.createElement(d.type==='image'?'img':d.type)
      item.controls=true
+     if(inPlayer(d))attachVolume(item)
      item.src=lookURL=URL.createObjectURL(file)
      host.replaceChildren(item)
    }

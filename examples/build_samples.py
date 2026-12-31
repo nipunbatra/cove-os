@@ -1,4 +1,4 @@
-"""Regenerate the optional welcome PDF and silent motion sample with reportlab, numpy and ffmpeg."""
+"""Regenerate the optional welcome PDF and motion and surf samples with reportlab, numpy and ffmpeg."""
 import subprocess
 import numpy as np
 from reportlab.pdfgen.canvas import Canvas
@@ -20,7 +20,7 @@ def base(n):
     c.setFillColor(HexColor(light))
     c.rect(0, 0, 540, 704, fill=1, stroke=0)
     label(42, 655, 'C O V E    /    D E S K T O P    G U I D E', 10, ink, 'Helvetica-Bold')
-    label(458, 655, '1.3', 12, ink, 'Helvetica-Bold')
+    label(458, 655, '1.4', 12, ink, 'Helvetica-Bold')
     c.setStrokeColor(HexColor('#bcc6bf'))
     c.line(42, 638, 498, 638)
     c.line(42, 56, 498, 56)
@@ -53,11 +53,11 @@ c.showPage()
 for n, title, sections in [
     (2, 'Find your space', [
         ('A desktop for each task','Click the four squares in the menu bar. Use + to add a desktop.','Drag a window preview to another desktop to move it there.'),
-        ('A Dock of your own','Drag icons to rearrange them. Right-click an app to keep it in','the Dock or unpin it. Launchpad always lists all the apps.'),
+        ('A desktop of your own','Right-click the desktop to edit widgets. Open App Store in','the Dock to add tools. Use File > New Window in Terminal.'),
         ('More room for a window','Double-click a title bar to fill the desktop. Double-click again','to restore it. Drag the divider to resize two tiled windows.'),
         ('A moment of quiet','Open Control Center to turn on Do Not Disturb. Click the time','to catch up on notifications and see upcoming events.')]),
     (3, 'Make something', [
-        ('Bring your files','Drop an image, PDF, video or audio file onto the desktop.','Select a file in Files and press Space for a quick look.'),
+        ('Play and preview','Play Tides in Player. Use the speaker in the menu bar to','adjust sound. In Files, press Space to preview a selection.'),
         ('Edit a folder','In Terminal, type code . and press Return. Create a file called','hello.py in Code. Type print(6*7) and click Run to see 42.'),
         ('Try Python','Open Python Lab and run Waves.py. Use Open in Sheets to','turn the plotted points into a spreadsheet.'),
         ('Keep a copy','Use File > Export All Files to take your documents to another','device. Import the .cove file there to restore a new folder.')])
@@ -73,9 +73,26 @@ for n, title, sections in [
     c.showPage()
 c.save()
 
+# A soft shoreline made from two bands of shaped noise. No recordings.
+import wave
+rate = 24000
+t = np.arange(12 * rate) / rate
+rng = np.random.default_rng(14)
+swell = (0.5 + 0.5 * np.cos(2*np.pi*t/6))**1.6
+def band(f, spread):
+    hz = np.fft.rfftfreq(len(t), 1/rate)
+    noise = np.fft.rfft(rng.standard_normal(len(t)))
+    samples = np.fft.irfft(noise * np.exp(-((hz-f)/spread)**2) * np.minimum(1,hz/90))
+    return samples / samples.std()
+sound = (.022+.036*swell)*band(230,220) + (.004+.019*swell)*band(1250,1150)
+sound *= np.clip(np.minimum(t, 12-t)*8, 0, 1)
+with wave.open('examples/Surf.wav','wb') as w:
+    w.setparams((1,2,rate,0,'NONE','not compressed'))
+    w.writeframes((np.clip(sound,-1,1)*32767).astype('<i2').tobytes())
+
 # A short looping seascape. Draw the moving water at each frame.
 proc = subprocess.Popen(['ffmpeg','-loglevel','error','-y','-f','rawvideo','-pix_fmt','rgb24',
-    '-s','960x540','-framerate','24','-i','-','-an','-c:v','libx264','-crf','20',
+    '-s','960x540','-framerate','24','-i','-','-i','examples/Surf.wav','-c:a','aac','-b:a','64k','-c:v','libx264','-crf','20',
     '-pix_fmt','yuv420p','-movflags','+faststart','examples/Tides.mp4'],stdin=subprocess.PIPE)
 y, x = np.mgrid[0:540,0:960].astype('float32')
 x/=960

@@ -8,7 +8,10 @@ const fileIcon=d=>d.type==='txt'&&codeMode(d)!=null?'code':({image:'viewer',pdf:
 const labelFor=d=>d.type==='txt'&&codeMode(d)!=null?codeLabel(d):({image:'Image',pdf:'PDF document',video:'Movie',audio:'Audio',csv:'CSV table',png:'Drawing',html:'Web page',writer:'Document',sheets:'Spreadsheet',py:'Python script',folder:'Folder'})[d.type]||'Text'
 const live=d=>d&&!d.deleted
 const validFolder=k=>['docs','pictures','desktop','downloads'].includes(k)||(k.startsWith('f')&&live(lookup(k.slice(1)))&&lookup(k.slice(1)).type==='folder')
-const destination=()=>validFolder(locationKey)?locationKey:'docs'
+function destination(){
+ const folder=family(active)==='files'?extra.get(active)?.folder||locationKey:locationKey
+ return validFolder(folder)?folder:'docs'
+}
 function changeFolder(key,record=true){
  if(!Object.hasOwn(folderNames,key)&&!validFolder(key))key='home'
  if(record&&locationKey!==key){trail.push(locationKey);future=[]}
@@ -52,7 +55,7 @@ function bindDrop(el,k){
    e.preventDefault();e.stopPropagation()
    if(e.dataTransfer.files.length){if(validFolder(k))importFiles(e.dataTransfer.files,k);return}
    const d=lookup(e.dataTransfer.getData('text/x-cove'))
-   if(d&&picked.has(d.id)&&picked.size>1)return k==='trash'?actions.batch('trash'):transfer(selectedDocs(),k,true)
+   if(d&&e.dataTransfer.getData('text/x-cove-owner')==='files'&&picked.has(d.id)&&picked.size>1)return k==='trash'?actions.batch('trash'):transfer(selectedDocs(),k,true)
    if(d)k==='trash'?actions.trash(d.id):relocate(d,k)
  }
 }
@@ -70,6 +73,7 @@ function refreshDesktop(){
  bindDrop($('[data-dock=trash]'),'trash')
 }
 function drawFiles(){
+ queueMicrotask(syncExtras)
  queueMicrotask(refreshViews)
  refreshDesktop()
  for(const app of ['viewer','player'])mediaList(app)
@@ -77,7 +81,7 @@ function drawFiles(){
  if(!Object.hasOwn(folderNames,locationKey)&&!validFolder(locationKey))locationKey='home'
  const k=locationKey,rows=[]
  if(k==='home'&&!fileQuery)for(const key of ['desktop','docs','downloads','pictures'])rows.push(['dir:'+key,'folder',directory(key),'Folder'])
- if(k==='apps')for(const id of ids)rows.push(['launch:'+id,id,apps[id][0],'Application'])
+ if(k==='apps')for(const id of applications())rows.push(['launch:'+id,id,apps[id][0],'Application'])
  const found=docs.filter(d=>d.name.toLowerCase().includes(fileQuery.toLowerCase())).filter(d=>k==='trash'?d.deleted:live(d)&&((k==='home'||k==='recent')?d.type!=='folder':inFolder(d)===k)).sort(compareFiles)
  for(const d of (k==='home'&&!fileQuery?found.slice(0,6):found))rows.push(['document:'+d.id,fileIcon(d),d.name,labelFor(d),d.id])
  const where=directory(k)
@@ -94,22 +98,31 @@ function drawFiles(){
  if(picked.size)markFiles()
  const tools=$('.tools',win('files'))
  $('[data-do=goBack]',tools).disabled=!trail.length;$('[data-do=goNext]',tools).disabled=!future.length
- for(const b of $$('aside [data-dir]'))if(validFolder(b.dataset.dir)||b.dataset.dir==='trash')bindDrop(b,b.dataset.dir)
- const body=$('.filesBody')
- bindDrop(body,destination())
+ for(const b of $$('aside [data-dir]',win('files')))if(validFolder(b.dataset.dir)||b.dataset.dir==='trash')bindDrop(b,b.dataset.dir)
+ const body=$('.filesBody',win('files'))
+ bindDrop(body,validFolder(k)?k:'docs')
  body.oncontextmenu=e=>{if(!e.target.closest('.item')){e.preventDefault();popupAt(e.clientX,e.clientY,newActions())}}
  for(const el of $$('.item',body)){
    const d=lookup(el.dataset.doc)
    if(d?.type==='folder')bindDrop(el,folderKey(d))
    if(el.dataset.open.startsWith('dir:'))bindDrop(el,el.dataset.open.slice(4))
-   el.ondragstart=e=>{if(d)e.dataTransfer.setData('text/x-cove',d.id)}
+   el.ondragstart=e=>{
+     if(!d)return
+     e.dataTransfer.setData('text/x-cove',d.id)
+     e.dataTransfer.setData('text/x-cove-owner','files')
+   }
    const choose=e=>chooseFiles(el,d,e)
    el.onclick=e=>{el.focus({preventScroll:true});choose(e);if(matchMedia('(pointer:coarse)').matches&&!e.metaKey&&!e.ctrlKey)dispatch(el.dataset.open)}
    el.ondblclick=()=>dispatch(el.dataset.open)
    el.onkeydown=e=>{
      if(e.key==='Enter'){e.preventDefault();dispatch(el.dataset.open)}
-     if(e.key===' '&&el.dataset.open.startsWith('media:')){e.preventDefault();quickMedia(mediaById(el.dataset.open.slice(6)))}
-     if(e.key===' '&&live(d)&&d.type!=='folder'){e.preventDefault();choose();previewFile(d)}
+     if(e.key===' '&&el.dataset.open.startsWith('media:')){e.preventDefault();previewFile(mediaById(el.dataset.open.slice(6)),samples)}
+     if(e.key===' '&&live(d)){
+       e.preventDefault()
+       const group=picked.has(d.id)&&picked.size>1?selectedDocs():fileTiles().map(b=>lookup(b.dataset.doc))
+       if(!picked.has(d.id))choose()
+       previewFile(d,group)
+     }
      if(e.key==='Backspace'&&e.metaKey&&live(d)){e.preventDefault();actions.trash(d.id)}
    }
    el.oncontextmenu=e=>{e.preventDefault();if(d&&picked.has(d.id)&&picked.size>1)return popupAt(e.clientX,e.clientY,multiMenu());choose();if(d)menuFor(d,e.clientX,e.clientY);else popupAt(e.clientX,e.clientY,row(el.dataset.open,'Open'))}
@@ -119,19 +132,20 @@ const newActions=()=>(fileClipboard&&validFolder(locationKey)?row('pasteFiles','
 actions.addMenu=(_,b)=>popup(b,newActions())
 function menuFor(d,x,y){
  const k=d.id,isDir=d.type==='folder'
- popupAt(x,y,d.deleted?row('restore:'+k,'Restore'):row('document:'+k,'Open')+(isDir?'':row('preview:'+k,'Quick Look','Space'))+(d.type==='csv'?row('toSheet:'+k,'Open in Sheets'):d.type==='txt'?row('writeCopy:'+k,'Copy to Writer'):'')+sep+fileTools(d)+sep+row('rename:'+k,'Rename…')+row('move:'+k,'Move to…')+(isDir?'':row('duplicate:'+k,'Duplicate')+row('export:'+k,'Export…'))+sep+row('trash:'+k,'Move to Trash'))
+ popupAt(x,y,d.deleted?row('restore:'+k,'Restore'):row('document:'+k,'Open')+row('preview:'+k,'Quick Look','Space')+(d.type==='csv'?row('toSheet:'+k,'Open in Sheets'):d.type==='txt'?row('writeCopy:'+k,'Copy to Writer'):'')+sep+fileTools(d)+sep+row('rename:'+k,'Rename…')+row('move:'+k,'Move to…')+(isDir?'':row('duplicate:'+k,'Duplicate')+row('export:'+k,'Export…'))+sep+row('trash:'+k,'Move to Trash'))
 }
 actions.options=(id,b)=>{const r=b.getBoundingClientRect();menuFor(lookup(id),r.x,r.bottom)}
 actions.folder=key=>ask('New folder','Untitled folder',name=>{
  const d=addFile(name,'','folder',key==='desktop'?'desktop':destination())
- if(key!=='desktop')changeFolder(inFolder(d))
+ if(key!=='desktop'&&family(active)!=='files')changeFolder(inFolder(d))
+ else if(key!=='desktop'&&active==='files'&&!validFolder(locationKey))changeFolder(inFolder(d))
 })
 desk.addEventListener('dragover',e=>{if(e.target===desk)e.preventDefault()})
 desk.addEventListener('drop',e=>{
  if(e.target!==desk)return
  e.preventDefault()
  const d=lookup(e.dataTransfer.getData('text/x-cove'))
- if(d&&picked.has(d.id)&&picked.size>1)transfer(selectedDocs(),'desktop',true)
+ if(d&&e.dataTransfer.getData('text/x-cove-owner')==='files'&&picked.has(d.id)&&picked.size>1)transfer(selectedDocs(),'desktop',true)
  else if(d)relocate(d,'desktop')
  else if(e.dataTransfer.files.length)importFiles(e.dataTransfer.files,'desktop')
 })
@@ -144,15 +158,12 @@ actions.place=(id,b,key)=>{dialog.close();relocate(lookup(id),key)}
 actions.duplicate=id=>{const d=lookup(id);addFile(d.name,d.text,d.type,inFolder(d))}
 actions.writeCopy=id=>{const d=lookup(id);openOffice(addFile(d.name,esc(d.text).replaceAll('\n','<br>'),'writer').id)}
 actions.preview=id=>previewFile(lookup(id))
-function previewFile(d){
- if(binary(d))return quickMedia(d)
- const body=d.type==='png'?'<img alt="Sketch" src="'+esc(d.text)+'">':d.type==='writer'?'<article>'+cleanDocument(d.text)+'</article>':'<pre>'+esc(asText(d).slice(0,80000))+'</pre>'
- dialogBox('<header>'+tool('quitDialog','close','Close preview')+art(fileIcon(d))+'<b class="ell">'+esc(d.name)+'</b><span class="spacer"></span>'+cmd('openPreview:'+d.id,'Open','class="btn"')+'</header><div>'+body+'</div>','quick')
-}
 actions.openPreview=id=>{dialog.close();if(samples.some(d=>d.id===id))actions.media(id);else actions.document(id)}
 dialog.addEventListener('keydown',e=>{if(e.key===' '&&dialog.classList.contains('quick')){e.preventDefault();dialog.close()}})
 actions.document=id=>{
  const d=lookup(id)
+ const other=[...extra].find(([key,v])=>v.doc===d?.id&&v.doc)
+ if(other)return launch(other[0])
  if(!live(d))return toast('Restore the document from Trash first.')
  if(binary(d))return showMedia(d)
  if(d.type==='folder')return changeFolder(folderKey(d))
@@ -175,6 +186,7 @@ actions.trash=id=>{
  for(const app of ['viewer','player'])if(mediaState[app].doc===d)closeApp(app)
  if(writers[d.type]===d.id)closeApp(d.type)
  if(d.type==='py'&&scriptID===d.id)closeApp('python')
+ for(const [key,state] of extra)if(state.doc===d.id)closeApp(key)
  d.deleted=true;selected=null;persist();drawFiles()
  if(d.type==='txt'&&win('notes'))drawNotes()
  toast('Moved to Trash')
@@ -251,13 +263,14 @@ actions.exportActive=()=>{
  if(['viewer','player'].includes(active))return actions.saveMedia(active)
  if(active==='paint')return actions.paintSave()
  if(active==='finch')return actions.savePage()
+ if(extra.get(active)?.doc)return actions.export(extra.get(active).doc)
  if(active==='notes')return actions.export(noteID)
  if(active==='python')return actions.export(scriptID)
  if(writers[active])return actions.export(writers[active])
  if(active==='stickies'&&sticky)return actions.export(sticky.id)
  if(active==='contacts'&&person())return actions.vcard()
  if(active==='code')return ide.save()
- if(active==='files')return actions.export(selected?.id)
+ if(family(active)==='files')return actions.export(fileSelection()?.id)
  toast('To export a document, select it in Files.')
 }
 

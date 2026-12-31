@@ -1,6 +1,6 @@
 # Cove OS
 
-[Open the desktop](https://nipunbatra.github.io/cove-os/) · [What’s new](CHANGELOG.md) · [Download the offline desktop](https://nipunbatra.github.io/cove-os/Cove.zip)
+[Open the desktop](https://nipunbatra.github.io/cove-os/) · [What’s new](CHANGELOG.md) · [Audit and roadmap](AUDIT.md) · [Download the offline desktop](https://nipunbatra.github.io/cove-os/Cove.zip)
 
 Cove is a Mac-inspired desktop that runs in a browser tab. Write a document, change a budget, run Python and open the results in a spreadsheet. The apps share a local file system. You can start with the examples or create your own files. No account or server process is required.
 
@@ -8,13 +8,27 @@ Cove is a Mac-inspired desktop that runs in a browser tab. Write a document, cha
 
 ## Try this first
 
-1. Choose **View → Toggle Full Screen**. Click the multicolored grid in the Dock to explore all 21 apps.
+1. Choose **View → Toggle Full Screen**. Click the multicolored grid in the Dock to explore the 22 included apps. Open App Store to add three more.
 2. In Files, double-click **Trip budget**. Select B2, type `3` and press Return. The total in D6 changes from 5,800 to 6,650.
 3. Open **Python Lab**. Click **Run** to plot the included example. Choose **Open in Sheets** to edit the series as a spreadsheet.
 4. Drag Writer to the left edge of the desktop and Sheets to the right. Click the four squares in the menu bar to see all open windows, including minimized ones.
 5. In Files, select a document and press Space for a preview. Use the plus button to create a file. Drag documents into folders or onto the desktop.
 
 ![Cove desktop with Files and calendar and clock widgets](images/preview.png)
+
+## Explore version 1.4
+
+Open the blue shopping bag in the Dock. Choose **Get** for Unit Converter, Focus Timer or Text Tools. Cove adds the app to Launchpad, Spotlight, Applications and Terminal. Use **Installed** to remove an optional app. All three are included in the standalone download. Installation enables a local tool and makes no store or payment request.
+
+![App Store with Focus Timer, Unit Converter and Text Tools](images/store.png)
+
+- **Try two documents.** In Files, Terminal, Writer or Notes, choose **File → New Window**. Open up to four windows per supported app. Choose a window from the Window menu or right-click its Dock icon. In Files you can drag a document between folder windows. Use the main Files window for sorting and multiple selection.
+- **Search the desktop.** Press ⌘K, or Control-K on other platforms. Enter a bookmark, a contact, a reminder, an event or a phrase from a text file. Use arrow keys and Return. Option-Space previews a matched file. Try `8 GiB to MiB` or `212 F to C`. Return copies a calculation when the browser grants clipboard access.
+- **Preview a selection.** Choose several files, press Space and use Left or Right. Quick Look shows up to 100 rows and 26 columns from tables. Source and Markdown previews are limited to 80,000 characters. PDF previews show the first page.
+- **Customize a desktop.** Right-click the wallpaper and choose **Edit Widgets**. Drag widgets onto one another to reorder them or use the up arrows in the editor. The order and selection belong to the current desktop. Size applies across desktops.
+- **Hear the sample.** Open Player, select *Tides.mp4* or *Surf.wav* and click Play. The menu bar speaker controls Player and Quick Look. In **Settings → Sound**, adjust notification volume or turn alerts off. Playback starts with a user gesture. Browser tabs and the host device keep their own audio controls.
+
+![Cove Player and the Sound menu](images/sound.png)
 
 ## From Terminal to Code
 
@@ -51,7 +65,7 @@ Open **Preview** and select *Welcome.pdf*. Open **Browser** using the compass in
 - **Maximize and restore.** Double-click the title bar or the address field in Browser or Finch. The menu bar and Dock stay available. Double-click again to return to your previous size or tile. Full Screen is a separate View command.
 - **Share the screen.** Drag the divider or focus it and use the arrow keys. Double-click it or press Return for equal widths. The Window menu can swap sides, arrange three or four recent windows when space permits, and keep a window on top. Choose **Window → Switch Apps** or hold Control and tap the backtick key, then release Control.
 - **Arrange windows.** Drag a title bar to a side, the bottom or a corner. The top edge fills the desktop. **Window → Move & Resize** offers all eight placements when the screen is large enough. Click green again or drag the title bar to return to the previous size. Command or Control + Shift + an arrow selects a half when focus is outside a text editor.
-- **Use multiple desktops.** Choose **Window → Mission Control** and click **+**. Drag an app preview to another desktop to move it. Control + Option + Left or Right switches desktops. Hold Shift as well to take the active window with you. Removing a desktop keeps its apps. Cove runs one window per app, with multiple tabs inside Browser and Code.
+- **Use multiple desktops.** Choose **Window → Mission Control** and click **+**. Drag an app preview to another desktop to move it. Control + Option + Left or Right switches desktops. Hold Shift as well to take the active window with you. Removing a desktop keeps its apps. Browser and Code support multiple tabs. Most other apps open one window, apart from the four multi-window apps above.
 - **Personalize each space.** Pick a photo in **Settings → Appearance**. Drag Dock icons to reorder them, or right-click for pinning options. Running apps remain available until closed. Files, Launchpad and Trash have fixed positions.
 - **Check notifications.** Click the time to open Notification Center. Use **Control Center → Focus** to silence banners. Alerts are local and only run while the desktop is open.
 
@@ -111,13 +125,17 @@ To plot a series, print a CSV header followed by numeric rows. The first column 
 | Stickies | Create a colored note, pin it above other windows or edit the same text in Notes. |
 | Contacts | Create local cards, filter the directory and export individual vCards. |
 | Activity Monitor | Inspect open Cove apps, their desktops and running times. Switch to an app or close it. |
+| App Store | Search the local catalog and add or remove optional apps. |
+| Unit Converter | Convert distance, mass, temperature, time, storage and speed. |
+| Focus Timer | Run a 25-minute session and take a short or long break. Keep the desktop open. Closing the window pauses the timer. |
+| Text Tools | Fix case, sort or deduplicate lines, then save to Documents. |
 | Settings | Change the wallpaper, accent, brightness, Dock, widgets and notifications. |
 
 The menu bar provides alternatives to keyboard shortcuts reserved by a browser. Use ⌘K for search, ⌘E for all windows, ⌘M to minimize, ⌘N for a new item and ⌘S to save or export. Use Control in place of Command on other platforms. Right-click a Dock icon for app actions.
 
 ## Keep your work
 
-Cove stores documents, bookmarks, history, events, tasks and settings locally. Imported media and PDFs use IndexedDB. The web page, offline file and Mac app use separate storage. Opening multiple copies against the same store can cause edits to overwrite one another. The current tab remembers window positions across a reload. Files can disappear when site data is cleared, private browsing ends or storage is unavailable.
+Cove stores documents, bookmarks, history, events, tasks and settings locally. Imported media and PDFs use IndexedDB. The web page, offline file and Mac app use separate storage. Opening multiple copies against the same store can cause edits to overwrite one another. The current tab remembers window positions, documents, folder paths and the Settings pane across a reload. Terminal sessions reopen without running previous commands. Optional apps and widgets are local preferences. Files can disappear when site data is cleared, private browsing ends or storage is unavailable.
 
 Choose **File → Export All Files** for a portable `.cove` archive of files and folders outside Trash. This preserves formulas and formatting. In another copy use **File → Open or Import** and select the archive. It restores under a new folder in Documents. Contacts, browser sessions, calendar events, tasks and preferences stay on the original desktop. Use individual exports for standard HTML, text, Python, CSV and PNG files.
 
@@ -158,12 +176,14 @@ python3 -m playwright install chromium webkit
 python3 tests/browser.py
 python3 tests/release.py
 python3 tests/workspace.py
+python3 tests/seaside.py
+python3 tests/audio.py
 python3 tests/upgrade.py
 ```
 
-The optional upgrade test requires the Git tags `v1.0.0` and `v1.2.0` in a clone. It builds the earlier releases in temporary folders and tests the same storage profile after replacing the HTML file.
+Audio verification uses ffmpeg and ffprobe. The optional upgrade test requires the Git tags `v1.0.0`, `v1.2.0` and `v1.3.0` in a clone. It builds the earlier releases in temporary folders and tests the same storage profile after replacing the HTML file.
 
-Use `CHROMIUM` to point the tests at an existing Chrome executable. The browser suites exercise both engines with external requests blocked or served by test fixtures. For an optional online check of the native Mac browser, run `Cove.app/Contents/MacOS/Cove --smoke --live-browser`. It loads blood-lang.org in a temporary profile and checks that the site has no desktop bridge. Pushes to main run the [Pages workflow](.github/workflows/pages.yml), which tests the shipped Wasm and Finch renderer, builds the standalone page, runs the workspace suite in Chrome and deploys the site. Commit regenerated Wasm alongside changes to Blood code.
+Use `CHROMIUM` to point the tests at an existing Chrome executable. The browser suites exercise both engines with external requests blocked or served by test fixtures. For an optional online check of the native Mac browser, run `Cove.app/Contents/MacOS/Cove --smoke --live-browser`. It loads blood-lang.org in a temporary profile and checks that the site has no desktop bridge. Pushes to main run the [Pages workflow](.github/workflows/pages.yml), which tests the shipped Wasm and Finch renderer, builds the standalone page, runs the workspace and 1.4 suites in Chrome and deploys the site. Commit regenerated Wasm alongside changes to Blood code.
 
 To rebuild the bundled editor after changing its source, use the pinned dependencies and rerun the desktop build.
 
@@ -179,8 +199,8 @@ python3 build.py
 
 ## Implementation and references
 
-[desktop.blood](src/desktop.blood) handles window state, stacking, tiling, preview layout and calculator operations. [office.blood](src/office.blood) evaluates postfix arithmetic, range statistics and word counts. [Finch](vendor/finch/src/main.blood) builds display lists. [Garnet](vendor/garnet/src/core.blood) handles syntax analysis and text search for the [CodeMirror](https://codemirror.net/) editor. See the [editor licenses](mac/Editor.txt). JavaScript connects those modules to the UI, storage, document editors and worker runtime.
+[desktop.blood](src/desktop.blood) handles window state, stacking, tiling, preview layout and calculator operations. [units.blood](src/units.blood) converts measurements for Spotlight and Unit Converter. [office.blood](src/office.blood) evaluates postfix arithmetic, range statistics and word counts. [Finch](vendor/finch/src/main.blood) builds display lists. [Garnet](vendor/garnet/src/core.blood) handles syntax analysis and text search for the [CodeMirror](https://codemirror.net/) editor. See the [editor licenses](mac/Editor.txt). JavaScript connects those modules to the UI, storage, document editors and worker runtime.
 
-The project takes inspiration from [daedalOS](https://github.com/DustinBrett/daedalOS), particularly its shared file system and terminal, and from [Quick Look on Mac](https://support.apple.com/guide/mac-help/preview-a-file-mchlgtd_prev01/mac). Cove combines original SVG icons and wallpaper with [three CC0 photographs and Mozilla PDF.js](mac/CREDITS.md). The [sample generator](examples/build_samples.py) uses ReportLab, NumPy and ffmpeg to regenerate the bundled guide and silent video. Cove is an independent project.
+The project takes inspiration from [daedalOS](https://github.com/DustinBrett/daedalOS), particularly its shared file system and terminal, and from [Quick Look on Mac](https://support.apple.com/guide/mac-help/preview-a-file-mchlgtd_prev01/mac). Cove combines original SVG icons and wallpaper with [three CC0 photographs and Mozilla PDF.js](mac/CREDITS.md). The [sample generator](examples/build_samples.py) uses ReportLab, NumPy and ffmpeg to regenerate the guide, synthesized surf and video with sound. Cove is an independent project.
 
 The embedded [MicroPython WebAssembly port](https://github.com/micropython/micropython/tree/master/ports/webassembly) comes from `@micropython/micropython-webassembly-pyscript` 1.29.0-6. See [MicroPython’s license](mac/MicroPython.txt), [Blood’s license](mac/LICENSE), [third-party notices](mac/THIRD-PARTY-NOTICES.md) and [Unicode license](mac/UNICODE-LICENSE.txt).

@@ -24,8 +24,8 @@ jobs:
           python3 build.py
           mkdir .site
           cp Cove.html .site/index.html
-          cp CHANGELOG.md .site/
-          python3 -m zipfile -c .site/Cove.zip Cove.html CHANGELOG.md
+          cp CHANGELOG.md AUDIT.md .site/
+          python3 -m zipfile -c .site/Cove.zip Cove.html CHANGELOG.md AUDIT.md
       - name: Test desktop workflows in Chrome
         timeout-minutes: 5
         run: |
@@ -34,6 +34,7 @@ jobs:
           python -m pip install --disable-pip-version-check playwright==1.58.0
           export CHROMIUM="$(command -v google-chrome)"
           python tests/workspace.py chromium
+          python tests/seaside.py chromium
       - uses: actions/upload-pages-artifact@v4
         with:
           path: .site

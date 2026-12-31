@@ -46,7 +46,7 @@ def test(p, engine):
     try:
         page.goto(HOME.as_uri())
         expect(q('body')).to_have_attribute("data-ready","yes")
-        assert q('#dock button').count() == 18
+        assert q('#dock button').count() == 19
         page.mouse.move(25,350)
         shot("ready")
         dock("notes")
@@ -212,7 +212,7 @@ def test(p, engine):
         expect(q('#counter')).not_to_have_text('00:00:00')
         action('watch:toggle')
         q('[data-dock=launchpad]').click()
-        expect(q('.launchGrid button')).to_have_count(21)
+        expect(q('.launchGrid button')).to_have_count(22)
         action('start:files')
         action('dir:docs','#win-files aside')
         page.reload()

@@ -43,10 +43,11 @@ function rangeSlider(k,label,min,max,step){
  return '<label>'+label+'<input type="range" aria-label="'+label+'" min="'+min+'" max="'+max+'" step="'+step+'" data-p="'+k+'" value="'+preferences[k]+'"></label>'
 }
 const tick=(key,label)=>'<label>'+label+'<input type="checkbox" role="switch" data-toggle="'+key+'" '+(preferences[key]?'checked':'')+'></label>'
-const paneNames={appearance:'Appearance',dock:'Desktop & Dock',notifications:'Notifications'}
-const paneIcons={appearance:'sun',dock:'desk',notifications:'bell'}
+const paneNames={appearance:'Appearance',dock:'Desktop & Dock',sound:'Sound',notifications:'Notifications'}
+const paneIcons={appearance:'sun',dock:'desk',sound:'speaker',notifications:'bell'}
 function prefContent(){
- if(prefPage==='dock')return '<h3>Dock</h3><div class="prefGroup">'+rangeSlider('size','Icon size',32,76,1)+tick('magnify','Magnification')+tick('autoHide','Automatically hide the Dock')+'</div><p>Drag an icon to reorder it. Right-click to pin or remove it. Running apps stay in the Dock until you close them.</p>'+cmd('resetDock','Restore Default Dock','class="btn"')+'<h3>Desktop</h3><div class="prefGroup">'+tick('widgets','Show widgets')+tick('hideIcons','Hide desktop files')+'</div>'+cmd('overview','Mission Control','class="btn"')
+ if(prefPage==='sound')return soundSettings()
+ if(prefPage==='dock')return '<h3>Dock</h3><div class="prefGroup">'+rangeSlider('size','Icon size',32,76,1)+tick('magnify','Magnification')+tick('autoHide','Automatically hide the Dock')+'</div><p>Drag an icon to reorder it. Right-click to pin or remove it. Running apps stay in the Dock until you close them.</p>'+cmd('resetDock','Restore Default Dock','class="btn"')+'<h3>Desktop</h3><div class="prefGroup">'+tick('widgets','Show widgets')+tick('hideIcons','Hide desktop files')+'</div>'+cmd('editWidgets','Edit Widgets…','class="btn"')+' '+cmd('overview','Mission Control','class="btn"')
  if(prefPage==='notifications')return '<h3>Notification Center</h3><div class="prefGroup">'+tick('quiet','Do Not Disturb')+tick('noBanners','Hide banners')+'</div><p>Click the date and time to see recent activity. Events, due reminders and timers appear while Cove is open. Do Not Disturb keeps them in Notification Center and silences banners.</p>'+cmd('testAlert','Send Test Notification','class="btn"')+' '+cmd('clearAlerts','Clear All','class="btn"')
  const mode=preferences.auto?'auto':preferences.night?'dark':'light'
  const choices=['light','dark','auto'].map(k=>cmd('night:'+k,'<span class="themeExample '+k+'"><i></i></span>'+k[0].toUpperCase()+k.slice(1),'class="themeChoice '+(k===mode?'sel':'')+'" aria-pressed="'+(k===mode)+'"')).join('')
@@ -58,10 +59,10 @@ function prefContent(){
 builders.settings=()=>{
  const c=content('settings')
  const pos=$('.prefPage',c)?.scrollTop||0
- c.innerHTML='<aside><div class="settingsBrand">'+art('cove')+'<b>Cove OS<small>Version 1.3</small></b></div>'+Object.keys(paneNames).map(k=>cmd('pref:'+k,sym(paneIcons[k])+paneNames[k],'class="'+(prefPage===k?'chosen':'')+'"')).join('')+'</aside><div class="prefPage">'+prefContent()+'</div>'
+ c.innerHTML='<aside><div class="settingsBrand">'+art('cove')+'<b>Cove OS<small>Version 1.4</small></b></div>'+Object.keys(paneNames).map(k=>cmd('pref:'+k,sym(paneIcons[k])+paneNames[k],'class="'+(prefPage===k?'chosen':'')+'"')).join('')+'</aside><div class="prefPage">'+prefContent()+'</div>'
  $('.prefPage',c).scrollTop=pos
 }
-actions.pref=k=>{prefPage=k;launch('settings');builders.settings();$('.prefPage').scrollTop=0}
+actions.pref=k=>{prefPage=k;launch('settings');builders.settings();$('.prefPage').scrollTop=0;saveWindows()}
 function applyPrefs(){
  const root=document.documentElement
  if(preferences.auto)preferences.night=scheme.matches
@@ -87,18 +88,19 @@ actions.tint=n=>{preferences.walls[current]='coast';preferences.tint=+n;theme()}
 actions.quiet=()=>{preferences.quiet=!preferences.quiet;$('#banner').hidden=true;theme()}
 document.addEventListener('change',e=>{
  const k=e.target.dataset.toggle
- if(k){preferences[k]=e.target.checked;if(preferences.quiet||preferences.noBanners)$('#banner').hidden=true;theme()}
+ if(k){preferences[k]=e.target.checked;if(['muted','sounds'].includes(k))syncSound();if(preferences.quiet||preferences.noBanners)$('#banner').hidden=true;theme()}
 })
 document.addEventListener('input',e=>{
  const k=e.target.dataset.p
  if(!k)return
  preferences[k]=+e.target.value
+ if(['volume','alertVolume'].includes(k)){if(k==='volume')preferences.muted=false;syncSound();persist();return}
  document.documentElement.style.setProperty('--bright',preferences.brightness)
  geometry();send('files',7);persist()
 })
 function controlHTML(){
  const group=(k,icon,name,info,enabled)=>cmd(k,sym(icon)+'<span>'+name+'<small>'+info+'</small></span>','class="ctrl '+(enabled?'on':'')+'"')
- return '<div class="controls"><div class="ctrlGrid stay">'+group('night','sun','Appearance',preferences.night?'Dark':'Light',preferences.night)+group('quiet','moon','Focus',preferences.quiet?'Do Not Disturb':'Off',preferences.quiet)+'</div><div class="ctrlSlider stay">'+rangeSlider('brightness','Display brightness',.5,1.2,.05)+rangeSlider('size','Dock size',32,76,1)+'</div><div class="ctrlGrid">'+group('overview','grid','Mission Control',spaces+' desktop'+(spaces===1?'':'s'),true)+group('show','desk','Desktop','Show or restore',false)+'</div>'+row('launch:settings','System Settings…')+'</div>'
+ return '<div class="controls"><div class="ctrlGrid stay">'+group('night','sun','Appearance',preferences.night?'Dark':'Light',preferences.night)+group('quiet','moon','Focus',preferences.quiet?'Do Not Disturb':'Off',preferences.quiet)+'</div><div class="ctrlSlider stay">'+rangeSlider('brightness','Display brightness',.5,1.2,.05)+rangeSlider('volume','Sound',0,1,.01)+rangeSlider('size','Dock size',32,76,1)+'</div><div class="ctrlGrid">'+group('overview','grid','Mission Control',spaces+' desktop'+(spaces===1?'':'s'),true)+group('show','desk','Desktop','Show or restore',false)+'</div>'+row('launch:settings','System Settings…')+'</div>'
 }
 function alertRow(a){
  const time=new Date(a.at).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})
@@ -112,7 +114,9 @@ function alertUser(app,title,text,route='launch:'+app){
  const showing=!!$('.notificationPanel',pop)
  preferences.unread=!showing
  persist();refreshNotifications()
- if(preferences.quiet||preferences.noBanners||showing)return
+ if(preferences.quiet)return
+ playAlert(app==='clock')
+ if(preferences.noBanners||showing)return
  const banner=$('#banner')
  banner.innerHTML=alertRow(a);banner.hidden=false
  clearTimeout(alertTimer);alertTimer=setTimeout(()=>banner.hidden=true,4800)
@@ -139,7 +143,7 @@ actions.dismiss=id=>{
 actions.readAlert=id=>{
  const item=preferences.alerts.find(a=>a.id===+id)
  $('#banner').hidden=true
- if(item){hidePop();dispatch(item.route)}
+ if(item){hidePop();if(!installed(item.app))launch('store');else dispatch(item.route)}
 }
 actions.clearAlerts=()=>{
  preferences.alerts=[];preferences.unread=false;$('#banner').hidden=true;persist();refreshNotifications()
@@ -167,4 +171,4 @@ actions.panel=(k,el)=>{
  popup(el,notificationHTML())
 }
 actions.desktopMenu=()=>popupAt(innerWidth/3,34,spacesMenu())
-actions.changes=()=>dialogBox('<div class="about">'+art('cove')+'<h2>Cove OS 1.3</h2><p>Open Code from the Dock. Run a Python or JavaScript file, edit several tabs, or type <b>code .</b> in Terminal to open a whole folder.</p><p>Double-click a title bar to maximize or restore a window. Hover over the green button to arrange windows, then drag the divider.</p><p>Filter and organize files, pick up your Browser tabs and try Photos, Stickies, Contacts and Activity Monitor in Launchpad.</p>'+cmd('media:guide','Read the Guide','class="btn"')+' '+cmd('quitDialog','Done','class="btn primary"')+'</div>')
+actions.changes=()=>dialogBox('<div class="about">'+art('cove')+'<h2>Cove OS 1.4</h2><p>Open App Store from the Dock to add Focus Timer, Unit Converter and Text Tools. They work offline.</p><p>In Files, Notes, Terminal or Writer choose File → New Window. Double-click the title bar to maximize and restore.</p><p>Press ⌘K for Spotlight. Try 12 km to mi or search for a file. Use Space in Files for Quick Look, then use arrow keys to browse.</p><p>Right-click the desktop to edit widgets. Play Tides in Player and use the speaker in the menu bar to adjust the volume.</p>'+cmd('quitDialog','Done','class="btn primary"')+'</div>')

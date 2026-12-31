@@ -67,6 +67,8 @@ final class Desktop: NSObject, NSApplicationDelegate, WKUIDelegate, WKNavigation
         let file = menu("File")
         command(file, "Open or Import…", "o", "import")
         command(file, "New", "n", "newFile")
+        command(file, "New Window", "N", "newWindow")
+        command(app, "App Store…", "", "launch:store")
         command(file, "New Document", "", "newOffice:writer")
         command(file, "New Spreadsheet", "", "newOffice:sheets")
         command(file, "New Note", "", "newnote")
@@ -218,6 +220,15 @@ final class Desktop: NSObject, NSApplicationDelegate, WKUIDelegate, WKNavigation
           run('launch:code')
           if (!$('#win-code .cm-editor')) throw new Error('Editor mount')
           run('codeRun')
+          run('launch:store')
+          run('install:convert')
+          run('launch:convert')
+          if (!$('.unitPad output').textContent.startsWith('0.621')) throw new Error('App Store install')
+          run('launch:terminal')
+          run('newWindow')
+          if (!$('#terminal_2-shellInput')) throw new Error('Second terminal')
+          run('pref:sound')
+          if (!$('[data-p=volume]')) throw new Error('Missing volume')
           run('launch:contacts')
           run('launch:photos')
           run('launch:monitor')
@@ -228,7 +239,7 @@ final class Desktop: NSObject, NSApplicationDelegate, WKUIDelegate, WKNavigation
             if ($('#pyOutput').textContent === 'Running…' ||
                 !$('#code-termLog').textContent.includes('step,sine,cosine'))return
             clearInterval(probe)
-            report($('#pyPlot svg') ? 'Passed Mac desktop, session restore, Code execution, utilities, overview, Finch, Writer, formulas and Python charts' : 'Python failed: '+$('#pyOutput').textContent.slice(0,300))
+            report($('#pyPlot svg') ? 'Passed Mac desktop, session restore, Code execution, App Store, multi-window Terminal, sound controls, utilities, overview, Finch, Writer, formulas and Python charts' : 'Python failed: '+$('#pyOutput').textContent.slice(0,300))
           },100)
         })()
         """

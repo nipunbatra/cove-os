@@ -507,8 +507,7 @@ def compact(s):
         s.do('filterFiles')
 
 
-def run(engine, browser):
-    cases = [editor, integration, worker, files, tabs, windows, gestures, sources, apps, compact]
+def run(engine, browser, cases):
     failures = []
     for case in cases:
         if os.getenv('COVE_CASES') and case.__name__ not in os.getenv('COVE_CASES').split(','):
@@ -529,13 +528,18 @@ def run(engine, browser):
     assert not failures, failures
 
 
-with sync_playwright() as p:
-    for engine in sys.argv[1:] or ['chromium','webkit']:
-        options = {}
-        if engine == 'chromium' and os.getenv('CHROMIUM'):
-            options['executable_path'] = os.environ['CHROMIUM']
-        browser = getattr(p, engine).launch(**options)
-        try:
-            run(engine,browser)
-        finally:
-            browser.close()
+def suite(cases):
+    with sync_playwright() as p:
+        for engine in sys.argv[1:] or ['chromium','webkit']:
+            options = {}
+            if engine == 'chromium' and os.getenv('CHROMIUM'):
+                options['executable_path'] = os.environ['CHROMIUM']
+            browser = getattr(p, engine).launch(**options)
+            try:
+                run(engine,browser,cases)
+            finally:
+                browser.close()
+
+
+if __name__ == '__main__':
+    suite([editor, integration, worker, files, tabs, windows, gestures, sources, apps, compact])

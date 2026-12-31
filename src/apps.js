@@ -2,7 +2,7 @@ const builders={}
 let browserCleanup,calcKey
 builders.notes=drawNotes
 function drawNotes(){
- const available=docs.filter(d=>d.type==='txt'&&!d.deleted)
+ const available=docs.filter(d=>d.type==='txt'&&!d.deleted&&![...extra.values()].some(v=>v.doc===d.id))
  let note=available.find(d=>d.id===noteID)||available[0]
  noteID=note?.id
  toolbar('notes',tool('noteList','list','All notes')+tool('newnote','new','New note')+tool('export:'+noteID,'share','Export note')+tool('trash:'+noteID,'trash','Move to Trash'))

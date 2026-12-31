@@ -92,3 +92,20 @@ assert.equal(event(6,2,1200,800),0)
 assert.equal(event(8,0,1200,800),-1)
 assert.equal(event(0,3,0,800),-1)
 console.log('Cove Wasm passed',layouts,'window cases,',pairs,'divider cases and all eight desktops')
+
+// Test the conversion ABI used by Spotlight and Unit Converter, including
+// round trips across every unit in a dimension.
+let conversions = 0
+for (const [start, count] of [[10,7], [20,4], [30,3], [40,5], [50,7], [60,3]]) {
+  for (let a=start; a<start+count; a++) {
+    for (let b=start; b<start+count; b++) {
+      const result = core.convert_unit(31.5,a,b)
+      assert(Math.abs(core.convert_unit(result,b,a)-31.5)<1e-9)
+      conversions++
+    }
+  }
+}
+assert(Number.isNaN(core.convert_unit(1,10,50)))
+assert.equal(core.convert_unit(100,30,31),212)
+assert.equal(core.convert_unit(1,56,54),1048576)
+console.log('Passed',conversions,'unit conversion round trips')

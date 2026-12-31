@@ -22,6 +22,7 @@ py = py.replace('import.meta.url', 'self.location.href') + '\n' + text('src/runn
 data = {
     'photos': {n: b64('images/' + n + '.webp') for n in ('valley','pacific','summit')},
     'guide': b64('examples/Welcome.pdf'),
+    'surf': b64('examples/Surf.wav'),
     'tides': b64('examples/Tides.mp4'),
     'pdfjs': [b64('vendor/pdfjs/' + name + '.min.mjs.gz') for name in ('pdf.worker', 'pdf')],
     'garnet': b64('vendor/garnet/src/core.wasm'),
@@ -35,9 +36,10 @@ data = {
 libraries = ['vendor/garnet/editor.min.js', 'vendor/finch/src/engine.js', 'src/icons.js', 'src/desktop.js', 'src/apps.js',
              'src/files.js','src/office.js', 'src/sheets.js', 'src/python.js', 'src/terminal.js',
              'src/personal.js', 'src/media.js', 'src/spaces.js','src/tiling.js','src/browser.js', 'src/appearance.js', 'src/code.js','src/finder.js',
-             'src/multitask.js','src/utilities.js','src/menus.js']
+             'src/multitask.js','src/utilities.js','src/instances.js','src/store.js','src/sound.js','src/widgets.js','src/search.js','src/menus.js']
 js = 'const DATA=' + json.dumps(data, ensure_ascii=True) + ';\n' + '\n;\n'.join(map(text, libraries))
-css = '\n'.join(map(text, ['src/shell.css', 'src/apps.css','src/office.css','src/personal.css','src/media.css','src/sequoia.css','src/browser.css','src/code.css','src/sonoma.css'])).replace('@@WALL@@', b64('images/coast.svg'))
+css = '\n'.join(map(text, ['src/shell.css', 'src/apps.css','src/office.css','src/personal.css','src/media.css','src/sequoia.css','src/browser.css','src/code.css','src/sonoma.css','src/seaside.css'])).replace('@@WALL@@', b64('images/coast.svg'))
+css = css.replace('[data-app=', '[data-family=')
 page = text('src/shell.html').replace('@@ICON@@', b64('images/icon.svg')).replace('@@CSS@@', css).replace('@@CODE@@', js.replace('</script', '<\\/script'))
 notices = '\n'.join(text('mac/' + name) for name in ('LICENSE', 'PDFjs-LICENSE.txt', 'Editor.txt', 'CREDITS.md', 'MicroPython.txt', 'THIRD-PARTY-NOTICES.md', 'UNICODE-LICENSE.txt'))
 Path('Cove.html').write_text(page + '\n<!-- Third-party notices\n' + notices.replace('--','- -') + '\n-->', encoding='utf-8')
