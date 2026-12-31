@@ -1,5 +1,5 @@
 Package {
     name: "cove"
-    version: "1.5.0"
-    ffi: Ffi { symbols: ["window_event","calculate","overview","formula","aggregate","word_count","workspace","split","convert_unit"] }
+    version: "1.6.0"
+    ffi: Ffi { symbols: ["window_event","scale_layout","calculate","overview","formula","aggregate","word_count","workspace","split","convert_unit"] }
 }

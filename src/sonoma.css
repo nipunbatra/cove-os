@@ -27,7 +27,6 @@
  #win-files .fileStatus{font-size:0}
  #win-files .fileStatus button,.fileStatus .hint,#fileButtons b{font-size:11px}
  .fileStatus .spacer{display:none}
- #win-files .item small{max-width:46%;text-align:right;line-height:1.25}
 }
 @media(max-width:690px){#dock [data-dock=paint],#dock [data-dock=calc]{display:none}}
 #splitter{position:absolute;inset-block:0;width:8px;transform:translateX(-50%);z-index:300000;cursor:col-resize;touch-action:none}

@@ -35,10 +35,10 @@ data = {
 }
 libraries = ['vendor/garnet/editor.min.js', 'vendor/finch/src/engine.js', 'src/icons.js', 'src/desktop.js', 'src/apps.js',
              'src/files.js','src/office.js', 'src/sheets.js', 'src/python.js', 'src/terminal.js',
-             'src/personal.js', 'src/media.js', 'src/spaces.js','src/tiling.js','src/browser.js', 'src/appearance.js', 'src/code.js','src/finder.js',
-             'src/multitask.js','src/utilities.js','src/instances.js','src/store.js','src/sound.js','src/widgets.js','src/search.js','src/recovery.js','src/menus.js']
+             'src/personal.js', 'src/media.js', 'src/spaces.js','src/tiling.js','src/tabs.js','src/browser.js', 'src/appearance.js', 'src/code.js','src/finder.js',
+             'src/multitask.js','src/utilities.js','src/instances.js','src/store.js','src/sound.js','src/widgets.js','src/search.js','src/recovery.js','src/layouts.js','src/access.js','src/menus.js']
 js = 'const DATA=' + json.dumps(data, ensure_ascii=True) + ';\n' + '\n;\n'.join(map(text, libraries))
-css = '\n'.join(map(text, ['src/shell.css', 'src/apps.css','src/office.css','src/personal.css','src/media.css','src/sequoia.css','src/browser.css','src/code.css','src/sonoma.css','src/seaside.css','src/recovery.css'])).replace('@@WALL@@', b64('images/coast.svg'))
+css = '\n'.join(map(text, ['src/shell.css', 'src/apps.css','src/office.css','src/personal.css','src/media.css','src/sequoia.css','src/browser.css','src/code.css','src/sonoma.css','src/seaside.css','src/recovery.css','src/workspace.css'])).replace('@@WALL@@', b64('images/coast.svg'))
 css = css.replace('[data-app=', '[data-family=')
 page = text('src/shell.html').replace('@@ICON@@', b64('images/icon.svg')).replace('@@CSS@@', css).replace('@@CODE@@', js.replace('</script', '<\\/script'))
 notices = '\n'.join(text('mac/' + name) for name in ('LICENSE', 'PDFjs-LICENSE.txt', 'Editor.txt', 'CREDITS.md', 'MicroPython.txt', 'THIRD-PARTY-NOTICES.md', 'UNICODE-LICENSE.txt'))

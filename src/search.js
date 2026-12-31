@@ -22,11 +22,12 @@ function searchItems(raw){
    const answer=instantAnswer(q)
    if(answer!=null)add(answer,'calc','Result',()=>copyAnswer(answer),'Return to copy',null,-1)
    for(const [label,id,action] of [
-     ['New Note','notes','newnote'],['New Folder','folder','folder'],['Edit Widgets','settings','editWidgets'],
+     ['Window Layouts','cove','layoutLibrary'],['Keyboard Shortcuts','settings','keyGuide'],['New Note','notes','newnote'],['New Folder','folder','folder'],['Edit Widgets','settings','editWidgets'],
      ['Storage and Backups','settings','pref:storage'],['Sound Settings','player','pref:sound'],['Change Wallpaper','photos','pref:appearance'],
      ['Toggle Dark Mode','settings','night'],['Mission Control','cove','overview'],['Show Desktop','cove','show'],
      ['Open Downloads','folder','dir:downloads'],['Open Documents','folder','dir:docs'],['Open Trash','trash','dir:trash']
    ])add(label,id,'Action',()=>dispatch(action))
+   for(const [i,l] of savedLayouts().entries())add(l.name,'cove','Window layout',()=>actions.useLayout(i))
    for(const id of additions.filter(k=>!installed(k)))add(apps[id][0],id,'App Store',()=>{storePage='discover';launch('store');storeFilter=apps[id][0];builders.store()})
    for(const p of people())add(p.name,'contacts','Contact',()=>{contactID=p.id;contactQuery='';launch('contacts');builders.contacts()},[p.email,p.company,p.phone].join(' '))
    for(const e of preferences.events)add(e.text,'calendar','Event',()=>actions.calendarEvent(e.id),e.date+' '+e.time)
@@ -52,7 +53,16 @@ actions.spot=()=>{
  function render(){
    results=searchItems(input.value)
    hits.innerHTML=sep+(results.map(({name,icon,category,detail},i)=>'<button class="row '+(index===i?'current':'')+'" data-spot="'+i+'">'+art(icon)+'<span class="ell">'+esc(name)+(detail?'<em class="ell">'+esc(detail)+'</em>':'')+'</span><small>'+esc(category)+'</small></button>').join('')||'<p>No matches</p>')
-   $('.current',hits)?.scrollIntoView({block:'nearest'})
+   const current=$('.current',hits)
+   hits.setAttribute('role','listbox');hits.setAttribute('aria-label','Search results')
+   input.setAttribute('role','combobox');input.setAttribute('aria-controls','hits');input.setAttribute('aria-expanded','true')
+   for(const option of $$('[data-spot]',hits)){
+     option.id='result'+option.dataset.spot
+     option.setAttribute('role','option');option.setAttribute('aria-selected',option===current)
+   }
+   if(current)input.setAttribute('aria-activedescendant',current.id)
+   else input.removeAttribute('aria-activedescendant')
+   current?.scrollIntoView({block:'nearest'})
    $('footer',dialog).textContent=results[index]?.d?'⌥ Space  Quick Look     ·     Return  Open':'Search apps, files and contacts or try  12 km to mi'
  }
  function open(i,peek=false){

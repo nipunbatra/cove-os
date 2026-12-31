@@ -186,5 +186,46 @@ def corrupt(s):
         expect(s.q('#dialog')).to_be_hidden()
 
 
+def pending_edits(s):
+    q=s.q
+    s.dock('notes')
+    q('#noteText').fill('First saved change')
+    s.page.evaluate("""()=>{window.write=Storage.prototype.setItem
+      Storage.prototype.setItem=function(k,v){if(this===localStorage)throw new Error('full');write.call(this,k,v)}}""")
+    q('#noteText').fill('Draft in memory')
+    versions(s)
+    q('[data-version="1"]').click()
+    s.page.evaluate('()=>{Storage.prototype.setItem=write}')
+    s.do('restoreRevision')
+    assert disk(s.page)['versions'][0]['text']=='Draft in memory'
+    s.page.reload()
+    s.page.evaluate("""()=>{window.write=Storage.prototype.setItem
+      Storage.prototype.setItem=function(k,v){if(this===localStorage)throw new Error('full');write.call(this,k,v)}}""")
+    q('#noteText').fill('New unsaved draft')
+    s.do('reviewSave')
+    s.do('clearVersions')
+    s.page.evaluate('()=>{Storage.prototype.setItem=write}')
+    s.do('confirmClearVersions')
+    assert disk(s.page)['versions']==[]
+    assert disk(s.page)['docs'][0]['text']=='New unsaved draft'
+
+
+def other_origin_data(s):
+    s.page.evaluate("localStorage.setItem('anotherPage','a'.repeat(2000000))")
+    s.q('#import').set_input_files(dict(name='long.txt',mimeType='text/plain',buffer=b'a'*180000))
+    expect(s.q('#saveWarning')).to_contain_text('nearly full')
+
+
+def cleared(s):
+    second=s.page.context.new_page()
+    second.goto(HOME.as_uri())
+    second.evaluate('localStorage.clear()')
+    expect(s.q('#saveWarning')).to_contain_text('Another desktop')
+    s.do('reviewSave')
+    s.do('recoverCopies')
+    expect(s.q('#saveWarning')).to_be_hidden()
+    expect(s.q('#win-files')).to_be_visible()
+
+
 if __name__ == '__main__':
-    suite([history,rich_text,limits,storage,pressure,failed_save,conflict,settings,corrupt])
+    suite([history,rich_text,limits,storage,pressure,failed_save,conflict,settings,corrupt,pending_edits,other_origin_data,cleared])

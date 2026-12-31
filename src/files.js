@@ -1,4 +1,4 @@
-let locationKey='home',selected=null,listMode=false,trail=[],future=[]
+let locationKey='home',selected=null,listMode=!!preferences.listView,trail=[],future=[]
 const folderNames={home:'Home',recent:'Recents',apps:'Applications',desktop:'Desktop',docs:'Documents',downloads:'Downloads',pictures:'Pictures',trash:'Trash'}
 const folderKey=d=>'f'+d.id
 const lookup=id=>docs.find(d=>d.id===Number(id))
@@ -21,7 +21,7 @@ function changeFolder(key,record=true){
 actions.dir=k=>changeFolder(k)
 actions.goBack=()=>{if(trail.length){future.push(locationKey);changeFolder(trail.pop(),false)}}
 actions.goNext=()=>{if(future.length){trail.push(locationKey);changeFolder(future.pop(),false)}}
-actions.layout=()=>{listMode=!listMode;drawFiles()}
+actions.layout=()=>{listMode=!listMode;preferences.listView=listMode;persist();drawFiles()}
 builders.files=()=>{}
 const folders=()=>docs.filter(d=>!d.deleted&&d.type==='folder')
 function unique(name,parent,except=0){
@@ -81,7 +81,7 @@ function drawFiles(){
  if(!Object.hasOwn(folderNames,locationKey)&&!validFolder(locationKey))locationKey='home'
  const k=locationKey,rows=[]
  if(k==='home'&&!fileQuery)for(const key of ['desktop','docs','downloads','pictures'])rows.push(['dir:'+key,'folder',directory(key),'Folder'])
- if(k==='apps')for(const id of applications())rows.push(['launch:'+id,id,apps[id][0],'Application'])
+ if(k==='apps')for(const id of applications().sort((a,b)=>listMode?(preferences.reverseSort?-1:1)*apps[a][0].localeCompare(apps[b][0]):0))rows.push(['launch:'+id,id,apps[id][0],'Application'])
  const found=docs.filter(d=>d.name.toLowerCase().includes(fileQuery.toLowerCase())).filter(d=>k==='trash'?d.deleted:live(d)&&((k==='home'||k==='recent')?d.type!=='folder':inFolder(d)===k)).sort(compareFiles)
  for(const d of (k==='home'&&!fileQuery?found.slice(0,6):found))rows.push(['document:'+d.id,fileIcon(d),d.name,labelFor(d),d.id])
  const where=directory(k)
@@ -96,6 +96,7 @@ function drawFiles(){
  const rendered=new Set(fileTiles().map(el=>+el.dataset.doc))
  for(const id of picked)if(!rendered.has(id))picked.delete(id)
  if(picked.size)markFiles()
+ wireFileKeys('files',k)
  const tools=$('.tools',win('files'))
  $('[data-do=goBack]',tools).disabled=!trail.length;$('[data-do=goNext]',tools).disabled=!future.length
  for(const b of $$('aside [data-dir]',win('files')))if(validFolder(b.dataset.dir)||b.dataset.dir==='trash')bindDrop(b,b.dataset.dir)
@@ -243,7 +244,7 @@ async function importOne(f,folder,edit=false){
  const text=await f.text()
  if(text.includes('\0'))return toast('Choose a UTF-8 text file.')
  const d=addFile(f.name,text,sourceType(f.name),folder)
- if(edit)openCode(d)
+ if(edit)openCode(d,null,edit)
  else actions.document(d.id)
 }
 function download(name,data,png=false){
@@ -270,7 +271,7 @@ actions.exportActive=()=>{
  if(writers[active])return actions.export(writers[active])
  if(active==='stickies'&&sticky)return actions.export(sticky.id)
  if(active==='contacts'&&person())return actions.vcard()
- if(active==='code')return ide.save()
+ if(family(active)==='code')return tabHosts.get(active).save()
  if(family(active)==='files')return actions.export(fileSelection()?.id)
  toast('To export a document, select it in Files.')
 }

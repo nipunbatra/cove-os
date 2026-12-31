@@ -16,6 +16,16 @@ Cove is a Mac-inspired desktop that runs in a browser tab. Write a document, cha
 
 ![Cove desktop with Files and calendar and clock widgets](images/preview.png)
 
+## Arrange a workspace in 1.6
+
+Open **Browser** and **Code**. Right-click the green control and pair the windows. Drag the divider, then choose **Window → Save Window Layout**. Find it by name in Spotlight or use **Shift-Command-L** or **Shift-Control-L** to open the layout gallery.
+
+![Saved Cove windows in the layout gallery](images/layouts.png)
+
+- **Move a tab.** Right-click it, drag it out onto the desktop or drop it onto another window of the same app. You can use **Window → Move Tab to New Window** with a single tab. Files, Terminal, Notes, Writer, Browser and Code support up to four windows each. Moving a browser tab reloads the address with its Cove navigation history. Finish editing forms first. Code shares the underlying file. Undo buffers and running processes stay local to the editor window.
+- **Restore a layout.** Save up to 12 arrangements of the visible windows on one desktop. Cove refits them to the available work area and preserves the split ratio. Existing windows stay open. A missing document, unavailable app or window assigned elsewhere may be skipped. A layout does not store website URLs or replay commands. The primary Browser can restore its own saved tabs. Extra Browser windows keep their tabs across a reload in the current session.
+- **Navigate Files.** Switch to list view and select a column heading to change the sort order. Press F6 to reach the items, then navigate with arrows. Return opens, Space previews, F2 renames and Shift-F10 opens file actions. Press F10 for the menu bar, or choose **Help → Keyboard Shortcuts**. Some keyboards require Fn for function keys.
+
 ## Recover work in 1.5
 
 Use **File → Browse Versions** or right-click a document in Files. Cove keeps the previous text on the first edit and at most once every 30 seconds per file while typing. Choose **Save Version** to capture the current text immediately. A restore saves the outgoing content first. Versions cover text, code, Writer formatting and Sheets data. Names, locations and imported media stay unchanged. History is local and bounded to 12 entries per document, 60 overall and 600,000 UTF-16 code units of text. Older entries roll off. Clearing history and emptying Trash remove the associated versions permanently.
@@ -143,9 +153,9 @@ The menu bar provides alternatives to keyboard shortcuts reserved by a browser. 
 
 ## Keep your work
 
-Cove stores documents, bookmarks, history, events, tasks and settings locally. Imported media and PDFs use IndexedDB. The web page, offline file and Mac app use separate storage. Opening multiple copies against the same store can cause edits to overwrite one another. The current tab remembers window positions, documents, folder paths and the Settings pane across a reload. Terminal sessions reopen without running previous commands. Optional apps and widgets are local preferences. Files can disappear when site data is cleared, private browsing ends or storage is unavailable.
+Cove stores documents, bookmarks, history, events, tasks and settings locally. Imported media and PDFs use IndexedDB. The web page, offline file and Mac app use separate storage. Use a single active copy when editing. Cove checks for stale writes but cannot serialize simultaneous edits across browser tabs. The current tab remembers window positions, documents, folder paths and the Settings pane across a reload. Terminal sessions reopen without running previous commands. Optional apps and widgets are local preferences. Files can disappear when site data is cleared, private browsing ends or storage is unavailable.
 
-Choose **File → Export All Files** for a portable `.cove` archive of files and folders outside Trash. This preserves formulas and formatting. In another copy use **File → Open or Import** and select the archive. It restores under a new folder in Documents. Contacts, browser sessions, calendar events, tasks and preferences stay on the original desktop. Use individual exports for standard HTML, text, Python, CSV and PNG files.
+Choose **File → Export All Files** for a portable `.cove` archive of files and folders outside Trash. This preserves formulas and formatting. In another copy use **File → Open or Import** and select the archive. It restores under a new folder in Documents. Contacts, browser sessions, calendar events and tasks stay on the original desktop. Export settings separately. Use individual exports for standard HTML, text, Python, CSV and PNG files.
 
 Media imports are limited to 256 MiB per file, subject to local storage space. The archive accepts up to 64 MiB of media in total. If the library is larger, export the originals separately and keep a verified copy. Audio and video support depends on installed codecs. Preview displays PDF pages without editing, interactive forms or password support.
 
@@ -186,13 +196,14 @@ python3 tests/release.py
 python3 tests/workspace.py
 python3 tests/seaside.py
 python3 tests/recovery.py
+python3 tests/windows.py
 python3 tests/audio.py
 python3 tests/upgrade.py
 ```
 
-Audio verification uses ffmpeg and ffprobe. The optional upgrade test requires the Git tags `v1.0.0`, `v1.2.0` and `v1.3.0` in a clone. It builds the earlier releases in temporary folders and tests the same storage profile after replacing the HTML file.
+Audio verification uses ffmpeg and ffprobe. The optional upgrade test requires the Git tags `v1.0.0`, `v1.2.0`, `v1.3.0`, `v1.4.0` and `v1.5.0` in a clone. It builds the earlier releases in temporary folders and tests the same storage profile after replacing the HTML file.
 
-Use `CHROMIUM` to point the tests at an existing Chrome executable. The browser suites exercise both engines with external requests blocked or served by test fixtures. For an optional online check of the native Mac browser, run `Cove.app/Contents/MacOS/Cove --smoke --live-browser`. It loads blood-lang.org in a temporary profile and checks that the site has no desktop bridge. Pushes to main run the [Pages workflow](.github/workflows/pages.yml), which tests the shipped Wasm and Finch renderer, builds the standalone page, runs the workspace and 1.4 suites in Chrome and deploys the site. Commit regenerated Wasm alongside changes to Blood code.
+Use `CHROMIUM` to point the tests at an existing Chrome executable. The browser suites exercise both engines with external requests blocked or served by test fixtures. For an optional online check of the native Mac browser, run `Cove.app/Contents/MacOS/Cove --smoke --live-browser`. It loads blood-lang.org in a temporary profile and checks that the site has no desktop bridge. Pushes to main run the [Pages workflow](.github/workflows/pages.yml), which tests the shipped Wasm and Finch renderer, builds the standalone page, runs the workspace, seaside, recovery and windows suites in Chrome and deploys the site. Commit regenerated Wasm alongside changes to Blood code.
 
 To rebuild the bundled editor after changing its source, use the pinned dependencies and rerun the desktop build.
 
@@ -208,7 +219,7 @@ python3 build.py
 
 ## Implementation and references
 
-[desktop.blood](src/desktop.blood) handles window state, stacking, tiling, preview layout and calculator operations. [units.blood](src/units.blood) converts measurements for Spotlight and Unit Converter. [office.blood](src/office.blood) evaluates postfix arithmetic, range statistics and word counts. [Finch](vendor/finch/src/main.blood) builds display lists. [Garnet](vendor/garnet/src/core.blood) handles syntax analysis and text search for the [CodeMirror](https://codemirror.net/) editor. See the [editor licenses](mac/Editor.txt). JavaScript connects those modules to the UI, storage, document editors and worker runtime.
+[desktop.blood](src/desktop.blood) handles window state, stacking, tiling, saved layout scaling, preview layout and calculator operations. [units.blood](src/units.blood) converts measurements for Spotlight and Unit Converter. [office.blood](src/office.blood) evaluates postfix arithmetic, range statistics and word counts. [Finch](vendor/finch/src/main.blood) builds display lists. [Garnet](vendor/garnet/src/core.blood) handles syntax analysis and text search for the [CodeMirror](https://codemirror.net/) editor. See the [editor licenses](mac/Editor.txt). JavaScript connects those modules to the UI, storage, document editors and worker runtime.
 
 The project takes inspiration from [daedalOS](https://github.com/DustinBrett/daedalOS), particularly its shared file system and terminal, and from [Quick Look on Mac](https://support.apple.com/guide/mac-help/preview-a-file-mchlgtd_prev01/mac). Cove combines original SVG icons and wallpaper with [three CC0 photographs and Mozilla PDF.js](mac/CREDITS.md). The [sample generator](examples/build_samples.py) uses ReportLab, NumPy and ffmpeg to regenerate the guide, synthesized surf and video with sound. Cove is an independent project.
 

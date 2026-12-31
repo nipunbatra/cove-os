@@ -16,7 +16,7 @@ const apps={
 }
 const pinned=['files','launchpad','browser','writer','sheets','notes','calendar','tasks','clock','viewer','player','paint','calc','terminal','code','python','store','settings','trash']
 // Keep app identities separate from the fixed-size Blood frame slots.
-const appIds=Object.keys(apps),multi=['terminal','files','notes','writer']
+const appIds=Object.keys(apps),multi=['terminal','files','notes','writer','browser','code']
 const family=id=>id.split('_')[0]
 const extra=new Map()
 const additions=['convert','focus','textkit']
@@ -31,17 +31,18 @@ const native=window.webkit?.messageHandlers?.cove
 const actions={}
 const scope='cove.os.v1.'+(location.protocol==='file:'?'offline':location.pathname.replace(/index\.html$/,''))
 let active='',timer,drag,sw=0,sh=0,preferences={night:false,tint:0,brightness:1,size:52,widgets:true,magnify:true,autoHide:false,walls:['valley'],accent:'blue',alerts:[],quiet:false,volume:.65,muted:false,alertVolume:.35,sounds:true,tasks:[],events:[]},docs=[],loaded=false
-let baseSave=null,versions=[]
+let baseSave=null,versions=[],lastFileID=3
 try{
  baseSave=localStorage.getItem(scope)
  const saved=JSON.parse(baseSave)
  if(saved){
+   if(Number.isSafeInteger(saved.serial))lastFileID=saved.serial
    versions=saved.versions||[];docs=saved.docs;Object.assign(preferences,saved.preferences);loaded=true
    if(!saved.preferences?.walls&&preferences.tint)preferences.walls[0]='coast'
  }
 }catch{}
 if(!loaded)docs=starterDocs()
-let serial=Math.max(3,...docs.map(d=>d.id)),noteID=docs.find(d=>!d.deleted&&d.type==='txt')?.id
+let serial=Math.max(3,lastFileID,...docs.map(d=>d.id)),noteID=docs.find(d=>!d.deleted&&d.type==='txt')?.id
 
 function toast(text){const n=$('#notice');n.hidden=false;n.textContent=text;clearTimeout(timer);timer=setTimeout(()=>n.hidden=true,3200)}
 const cmd=(k,text,extra='')=>'<button data-do="'+esc(k)+'" '+extra+'>'+text+'</button>'
@@ -83,6 +84,7 @@ function send(id,op,a=0,b=0){
 }
 function create(id){
  const el=document.createElement('section')
+ el.setAttribute('aria-label',apps[id][0]);el.tabIndex=-1
  el.className='window';el.id='win-'+id;el.dataset.app=id;el.dataset.family=family(id);el.dataset.started=Date.now()
  el.innerHTML='<div class="top"><div class="lights">'+[['close','×','Close'],['mini','−','Minimize'],['zoom','↗','Zoom · Hold the pointer here for layouts']].map(([k,s,t])=>cmd(k,s,'aria-label="'+t+'" title="'+t+'"')).join('')+'</div><span class="title">'+apps[id][0]+'</span><div class="tools"></div></div><div class="content"></div><div class="resize"></div>'
  desk.append(el)
@@ -121,11 +123,10 @@ function launch(id){
 }
 function closeApp(id=active){
  if(!id||!win(id))return
- if(id==='code'){ide?.destroy();ide=null}
+ if(tabHosts.has(id)){tabHosts.get(id).destroy();tabHosts.delete(id)}
  if(id==='photos')disposePhotos()
  if(id==='focus')focusClock.until=0
  if(id==='monitor')clearInterval(monitorInterval)
- if(id==='browser')disposeBrowser()
  if(id==='finch')browserCleanup?.()
  if(id==='viewer'||id==='player')disposeMedia(id)
  if(id==='python'||family(id)==='terminal')stopPython(id)
@@ -190,10 +191,10 @@ for(const k of ['pointerup','pointercancel','lostpointercapture'])document.addEv
 })
 document.addEventListener('dblclick',e=>{
  const title=e.target.closest('.top')
- if(!title||e.target.closest('button,select,a')||e.target.matches('input:not(#webURL,#pageURL)'))return
+ if(!title||e.target.closest('button,select,a')||e.target.matches('input:not(.webAddress input,#pageURL)'))return
  e.preventDefault()
  const id=title.closest('.window').dataset.app
- if(e.target.matches('#webURL,#pageURL'))e.target.blur()
+ if(e.target.matches('.webAddress input,#pageURL'))e.target.blur()
  toggleFill(id)
 })
 document.addEventListener('click',e=>{
@@ -215,7 +216,7 @@ function dispatch(key,el){
    }
    return launch(arg)
  }
- if(op==='closeCurrent')return active==='browser'?actions.webClose():active==='code'?actions.closeSource():closeApp()
+ if(op==='closeCurrent')return family(active)==='browser'?actions.webClose():family(active)==='code'?actions.closeSource():closeApp()
  if(op==='close')return closeApp()
  if(op==='mini')return mini(active)
  if(op==='zoom')return active&&send(active,frame(active)[6]>9?9:3)
@@ -242,7 +243,7 @@ document.addEventListener('keydown',e=>{
 window.coveCommand=key=>{
  if(dialog.open)return
  // Native menu items remain available when their app is in the background.
- if(['codeSide','codePanel','codeFind','codeRun'].includes(key)&&active!=='code'){
+ if(['codeSide','codePanel','codeFind','codeRun'].includes(key)&&family(active)!=='code'){
    if(key==='codeRun')return toast('Select a file in Code before running it.')
    launch('code')
  }

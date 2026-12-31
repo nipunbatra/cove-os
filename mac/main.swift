@@ -7,7 +7,7 @@ import WebKit
 final class Desktop: NSObject, NSApplicationDelegate, WKUIDelegate, WKNavigationDelegate, WKScriptMessageHandler, WKDownloadDelegate {
     let home = Bundle.main.url(forResource: "Cove", withExtension: "html")!
     let testing = CommandLine.arguments.contains("--smoke")
-    var window: NSWindow!
+    var window: CoveWindow!
     var view: WKWebView!
     var browser: BrowserHost!
 
@@ -22,9 +22,10 @@ final class Desktop: NSObject, NSApplicationDelegate, WKUIDelegate, WKNavigation
         view.allowsBackForwardNavigationGestures = false
         let screen = NSScreen.main?.visibleFrame.size ?? NSSize(width: 1380, height: 910)
         let size = NSSize(width: min(1480, screen.width - 60), height: min(980, screen.height - 78))
-        window = NSWindow(contentRect: NSRect(origin: .zero, size: size),
+        window = CoveWindow(contentRect: NSRect(origin: .zero, size: size),
                           styleMask: [.titled, .resizable, .closable, .miniaturizable],
                           backing: .buffered, defer: false)
+        window.sites = browser
         window.title = "Cove"
         window.isReleasedWhenClosed = false
         window.contentMinSize = NSSize(width: 720, height: 515)
@@ -109,6 +110,10 @@ final class Desktop: NSObject, NSApplicationDelegate, WKUIDelegate, WKNavigation
         command(desktop, "Minimize Active App", "m", "mini")
         command(desktop, "Zoom Active App", "", "zoom")
         command(desktop, "Move & Resize…", "", "layouts")
+        command(desktop, "Move Tab to New Window", "", "detach")
+        command(desktop, "Save Window Layout…", "", "saveLayout")
+        command(desktop, "Window Layouts…", "L", "layoutLibrary")
+        command(desktop, "Keyboard Shortcuts…", "", "keyGuide")
         desktop.addItem(.separator())
         let full = desktop.addItem(withTitle:"Toggle Full Screen",action:#selector(NSWindow.toggleFullScreen(_:)),keyEquivalent:"f")
         full.keyEquivalentModifierMask = [.control,.command]
@@ -116,7 +121,7 @@ final class Desktop: NSObject, NSApplicationDelegate, WKUIDelegate, WKNavigation
 
     @objc func invoke(_ item: NSMenuItem) {
         guard let key = item.representedObject as? String else { return }
-        window.makeFirstResponder(view)
+        _ = window.makeFirstResponder(view)
         view.evaluateJavaScript("window.coveCommand('\(key)')")
     }
 
@@ -188,6 +193,8 @@ final class Desktop: NSObject, NSApplicationDelegate, WKUIDelegate, WKNavigation
                 if (!document.querySelector('.webTab span')?.textContent.startsWith('Blood')
                     || document.querySelector('[data-do=webReload]').title !== 'Reload') return
                 clearInterval(poll)
+                window.coveCommand('newWindow:browser')
+                window.coveCommand('pair:browser')
                 setTimeout(() => window.webkit.messageHandlers.cove.postMessage('Site loaded'), 700)
               }, 100)
             """, completionHandler: nil)
@@ -204,8 +211,20 @@ final class Desktop: NSObject, NSApplicationDelegate, WKUIDelegate, WKNavigation
           run('close')
           run('launch:browser')
           if (document.querySelectorAll('.webTab').length !== 2) throw new Error('Tab restore')
+          run('detach')
+          if (!$('#win-browser_2 .webTab') || document.querySelectorAll('#win-browser .webTab').length !== 1) throw new Error('Tab move')
+          run('detach::browser')
+          if ($('#win-browser_2') || document.querySelectorAll('#win-browser .webTab').length !== 2) throw new Error('Tab merge')
           run('close')
           run('launch:notes')
+          run('versions')
+          if (!$('#dialog.versions .timeline')) throw new Error('Versions')
+          $('#dialog').close()
+          run('saveLayout')
+          $('#dialog form').requestSubmit()
+          run('layoutLibrary')
+          if (!$('#dialog .layoutCards section')) throw new Error('Window layout')
+          $('#dialog').close()
           run('launch:calc')
           for (const key of ['7','×','6','=']) run('key:'+key)
           run('launch:finch')
@@ -241,7 +260,7 @@ final class Desktop: NSObject, NSApplicationDelegate, WKUIDelegate, WKNavigation
             if ($('#pyOutput').textContent === 'Running…' ||
                 !$('#code-termLog').textContent.includes('step,sine,cosine'))return
             clearInterval(probe)
-            report($('#pyPlot svg') ? 'Passed Mac desktop, session restore, Code execution, App Store, multi-window Terminal, sound controls, utilities, overview, Finch, Writer, formulas and Python charts' : 'Python failed: '+$('#pyOutput').textContent.slice(0,300))
+            report($('#pyPlot svg') ? 'Passed Mac desktop, versions, layouts, tab detachment, session restore, Code execution, App Store, multi-window Terminal, sound controls, utilities, overview, Finch, Writer, formulas and Python charts' : 'Python failed: '+$('#pyOutput').textContent.slice(0,300))
           },100)
         })()
         """

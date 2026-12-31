@@ -27,7 +27,7 @@ jobs:
           cp CHANGELOG.md AUDIT.md .site/
           python3 -m zipfile -c .site/Cove.zip Cove.html CHANGELOG.md AUDIT.md
       - name: Test desktop workflows in Chrome
-        timeout-minutes: 5
+        timeout-minutes: 10
         run: |
           python3 -m venv "$RUNNER_TEMP/cove-test"
           source "$RUNNER_TEMP/cove-test/bin/activate"
@@ -36,6 +36,7 @@ jobs:
           python tests/workspace.py chromium
           python tests/seaside.py chromium
           python tests/recovery.py chromium
+          python tests/windows.py chromium
       - uses: actions/upload-pages-artifact@v4
         with:
           path: .site

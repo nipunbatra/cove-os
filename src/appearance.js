@@ -60,7 +60,7 @@ function prefContent(){
 builders.settings=()=>{
  const c=content('settings')
  const pos=$('.prefPage',c)?.scrollTop||0
- c.innerHTML='<aside><div class="settingsBrand">'+art('cove')+'<b>Cove OS<small>Version 1.5</small></b></div>'+Object.keys(paneNames).map(k=>cmd('pref:'+k,sym(paneIcons[k])+paneNames[k],'class="'+(prefPage===k?'chosen':'')+'"')).join('')+'</aside><div class="prefPage">'+prefContent()+'</div>'
+ c.innerHTML='<aside><div class="settingsBrand">'+art('cove')+'<b>Cove OS<small>Version 1.6</small></b></div>'+Object.keys(paneNames).map(k=>cmd('pref:'+k,sym(paneIcons[k])+paneNames[k],'class="'+(prefPage===k?'chosen':'')+'"')).join('')+'</aside><div class="prefPage">'+prefContent()+'</div>'
  $('.prefPage',c).scrollTop=pos
 }
 actions.pref=k=>{prefPage=k;launch('settings');builders.settings();$('.prefPage').scrollTop=0;saveWindows()}
@@ -172,4 +172,4 @@ actions.panel=(k,el)=>{
  popup(el,notificationHTML())
 }
 actions.desktopMenu=()=>popupAt(innerWidth/3,34,spacesMenu())
-actions.changes=()=>dialogBox('<div class="about">'+art('cove')+'<h2>Cove OS 1.5</h2><p>Open File → Browse Versions to recover earlier work. Back up your preferences in Settings → Storage.</p><p>Open App Store from the Dock to add Focus Timer, Unit Converter and Text Tools. They work offline.</p><p>In Files, Notes, Terminal or Writer choose File → New Window. Double-click the title bar to maximize and restore.</p><p>Press ⌘K for Spotlight. Try 12 km to mi or search for a file. Use Space in Files for Quick Look, then use arrow keys to browse.</p><p>Right-click the desktop to edit widgets. Play Tides in Player and use the speaker in the menu bar to adjust the volume.</p>'+cmd('quitDialog','Done','class="btn primary"')+'</div>')
+actions.changes=()=>dialogBox('<div class="about">'+art('cove')+'<h2>Cove OS 1.6</h2><p>Open File → Browse Versions to recover earlier work. Back up your preferences in Settings → Storage.</p><p>Drag a Browser or Code tab to the desktop to give it its own window. Choose Window → Save Window Layout and find it later with Spotlight.</p><p>In Files, press F6 and use arrow keys to navigate. Space previews a file and F2 renames it. See Help → Keyboard Shortcuts.</p><p>Press ⌘K for Spotlight. Try 12 km to mi or search for a file. Use Space in Files for Quick Look, then use arrow keys to browse.</p><p>Right-click the desktop to edit widgets. Play Tides in Player and use the speaker in the menu bar to adjust the volume.</p>'+cmd('quitDialog','Done','class="btn primary"')+'</div>')

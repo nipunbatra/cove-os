@@ -20,7 +20,7 @@ def base(n):
     c.setFillColor(HexColor(light))
     c.rect(0, 0, 540, 704, fill=1, stroke=0)
     label(42, 655, 'C O V E    /    D E S K T O P    G U I D E', 10, ink, 'Helvetica-Bold')
-    label(458, 655, '1.4', 12, ink, 'Helvetica-Bold')
+    label(458, 655, '1.6', 12, ink, 'Helvetica-Bold')
     c.setStrokeColor(HexColor('#bcc6bf'))
     c.line(42, 638, 498, 638)
     c.line(42, 56, 498, 56)
@@ -53,14 +53,14 @@ c.showPage()
 for n, title, sections in [
     (2, 'Find your space', [
         ('A desktop for each task','Click the four squares in the menu bar. Use + to add a desktop.','Drag a window preview to another desktop to move it there.'),
-        ('A desktop of your own','Right-click the desktop to edit widgets. Open App Store in','the Dock to add tools. Use File > New Window in Terminal.'),
+        ('Keep a layout','Drag a Code or Browser tab onto the desktop. Arrange the','windows, then choose Window > Save Window Layout.'),
         ('More room for a window','Double-click a title bar to fill the desktop. Double-click again','to restore it. Drag the divider to resize two tiled windows.'),
-        ('A moment of quiet','Open Control Center to turn on Do Not Disturb. Click the time','to catch up on notifications and see upcoming events.')]),
+        ('Use the keyboard','In Files, press F6, then use the arrow keys. Press Space to','preview a file or F2 to rename it. Press F10 for the menus.')]),
     (3, 'Make something', [
         ('Play and preview','Play Tides in Player. Use the speaker in the menu bar to','adjust sound. In Files, press Space to preview a selection.'),
         ('Edit a folder','In Terminal, type code . and press Return. Create a file called','hello.py in Code. Type print(6*7) and click Run to see 42.'),
-        ('Try Python','Open Python Lab and run Waves.py. Use Open in Sheets to','turn the plotted points into a spreadsheet.'),
-        ('Keep a copy','Use File > Export All Files to take your documents to another','device. Import the .cove file there to restore a new folder.')])
+        ('Recover your work','Use File > Browse Versions to preview an earlier draft. Click','Restore to bring it back, or Save a Copy to keep both files.'),
+        ('Back up your desktop','In Settings > Storage, export files and settings separately.','Keep both backups somewhere outside Cove.')])
 ]:
     base(n)
     label(40, 555, title, 49, ink, 'Times-Bold')

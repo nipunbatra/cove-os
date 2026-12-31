@@ -10,7 +10,7 @@ const folderStars=()=>preferences.starred||[]
 function compareFiles(a,b){
  const by=preferences.sortFiles||'time'
  const order=by==='time'?b.time-a.time:by==='type'?labelFor(a).localeCompare(labelFor(b)):by==='size'?fileBytes(b)-fileBytes(a):0
- return order||a.name.localeCompare(b.name,undefined,{numeric:true})
+ return (preferences.reverseSort?-1:1)*(order||a.name.localeCompare(b.name,undefined,{numeric:true}))
 }
 function filePath(k){
  const search=finding?'<input id="filterFiles" type="search" autocomplete="off" placeholder="Filter by name" aria-label="Filter by name" value="'+esc(fileQuery)+'">':''
@@ -39,7 +39,32 @@ actions.filterFiles=()=>{
  $('#filterFiles')?.focus()
 }
 actions.sortMenu=(_,b)=>popup(b,Object.entries(sortKeys).map(([k,label])=>row('sortFiles:'+k,((preferences.sortFiles||'time')===k?'✓  ':'')+label)).join('')+sep+row('allFiles','Select All','⌘A')+(validFolder(locationKey)?row('codeHere:'+locationKey,'Open Folder in Code')+row('shellHere:'+locationKey,'Open in Terminal'):''))
-actions.sortFiles=k=>{preferences.sortFiles=k;persist();drawFiles()}
+actions.sortFiles=k=>{preferences.sortFiles=k;preferences.reverseSort=false;persist();drawFiles()}
+actions.orderBy=k=>{
+ const id=active
+ preferences.reverseSort=(id==='files'&&locationKey==='apps'||(preferences.sortFiles||'time')===k)&&!preferences.reverseSort
+ preferences.sortFiles=k;persist();drawFiles()
+ queueMicrotask(()=>$('[data-do="orderBy:'+k+'"]',win(id))?.focus({preventScroll:true}))
+}
+function renderColumns(root){
+ const grid=$('.grid',root)
+ $('.columns',root)?.remove()
+ if(!grid.classList.contains('listing'))return
+ const sorted=root.id==='win-files'&&locationKey==='apps'?'name':preferences.sortFiles||'time'
+ const columns=['name','time','size','type']
+ const up=(sorted==='name'||sorted==='type')!==!!preferences.reverseSort
+ grid.insertAdjacentHTML('beforebegin','<div class="columns">'+columns.map(key=>{
+   const on=key===sorted,dir=up?'ascending':'descending'
+   if(root.id==='win-files'&&locationKey==='apps'&&key!=='name')return '<button disabled>'+sortKeys[key]+'</button>'
+   return cmd('orderBy:'+key,sortKeys[key]+(on?sym(up?'up':'down'):''),'aria-label="Sort by '+sortKeys[key]+(on?', '+dir:'')+'"')
+ }).join('')+'</div>')
+ for(const b of $$('.item',grid)){
+   const d=lookup(b.dataset.doc)
+   const date=d?new Date(d.time).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'}):'—'
+   const kind=d?labelFor(d):$('small',b).textContent
+   $('small',b).outerHTML='<small>'+esc(date)+'</small><small>'+(d&&d.type!=='folder'?formatSize(fileBytes(d)):'—')+'</small><small>'+esc(kind)+'</small>'
+ }
+}
 actions.starFolder=k=>{
  preferences.starred=folderStars().includes(k)?folderStars().filter(x=>x!==k):[...folderStars(),k]
  persist();drawFiles()

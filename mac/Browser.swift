@@ -1,6 +1,26 @@
 import AppKit
 import WebKit
 
+// Remote pages are native subviews. Their clicks never bubble into the
+// desktop DOM. Notify the shell which pane owns the first responder.
+@MainActor
+final class CoveWindow: NSWindow {
+    weak var sites: BrowserHost?
+
+    override func makeFirstResponder(_ responder: NSResponder?) -> Bool {
+        let accepted = super.makeFirstResponder(responder)
+        if accepted { sites?.focus(firstResponder as? NSView) }
+        return accepted
+    }
+
+    override func sendEvent(_ event: NSEvent) {
+        if event.type == .leftMouseDown || event.type == .rightMouseDown {
+            sites?.focus(contentView?.hitTest(event.locationInWindow))
+        }
+        super.sendEvent(event)
+    }
+}
+
 /// Only the trusted desktop calls handle. Web content uses a different
 /// configuration, an ephemeral cookie store and no script message handlers.
 @MainActor
@@ -9,7 +29,7 @@ final class BrowserHost: NSObject, WKNavigationDelegate, WKUIDelegate {
     private let store = WKWebsiteDataStore.nonPersistent()
     private var tabs: [Int: WKWebView] = [:]
     private var observations: [Int: [NSKeyValueObservation]] = [:]
-    private var visible: Int?
+    private var visibleByWindow: [String: Int] = [:]
 
     init(desktop: WKWebView) {
         self.desktop = desktop
@@ -21,11 +41,21 @@ final class BrowserHost: NSObject, WKNavigationDelegate, WKUIDelegate {
         return true
     }
 
+    func focus(_ view: NSView?) {
+        guard let view else { return }
+        for id in visibleByWindow.values {
+            if let web = tabs[id], !web.isHidden, view === web || view.isDescendant(of: web) {
+                update(web, extra: ["focused": true])
+                return
+            }
+        }
+    }
+
     func handle(_ message: [String: Any]) {
         guard let action = message["browser"] as? String else { return }
+        let owner = message["owner"] as? String ?? "browser"
         if action == "hide" {
-            if let id = visible { tabs[id]?.isHidden = true }
-            visible = nil
+            if let id = visibleByWindow.removeValue(forKey: owner) { tabs[id]?.isHidden = true }
             return
         }
         guard let id = message["id"] as? Int else { return }
@@ -55,13 +85,13 @@ final class BrowserHost: NSObject, WKNavigationDelegate, WKUIDelegate {
         case "show":
             guard let x = message["x"] as? Double, let y = message["y"] as? Double,
                   let w = message["width"] as? Double, let h = message["height"] as? Double else { return }
-            if let previous = visible, id != previous { tabs[previous]?.isHidden = true }
-            visible = id
+            if let previous = visibleByWindow[owner], id != previous { tabs[previous]?.isHidden = true }
+            visibleByWindow[owner] = id
             let top = desktop.isFlipped ? y : desktop.bounds.height - y - h
             web.frame = NSRect(x: x, y: top, width: w, height: h).integral.intersection(desktop.bounds)
             web.isHidden = false
         case "close":
-            if visible == id { visible = nil }
+            visibleByWindow = visibleByWindow.filter { $0.value != id }
             observations[id] = nil
             tabs[id] = nil
             web.stopLoading()
@@ -123,15 +153,24 @@ final class BrowserHost: NSObject, WKNavigationDelegate, WKUIDelegate {
     }
 
     func checkWebsite() {
-        guard let id = visible, let web = tabs[id], !web.isHidden, web.bounds.width > 300 else {
-            print("No visible website", visible ?? -1, tabs.count, desktop.bounds, tabs.values.first?.frame ?? .zero); exit(1)
+        guard let id = visibleByWindow["browser"], let web = tabs[id], !web.isHidden, web.bounds.width > 300 else {
+            print("No visible website", visibleByWindow["browser"] ?? -1, tabs.count, desktop.bounds, tabs.values.first?.frame ?? .zero); exit(1)
         }
         web.evaluateJavaScript("""
           document.title.startsWith('Blood') && document.body.innerText.length > 100
           && !window.webkit?.messageHandlers?.cove
         """) { result, error in
-            if (result as? Bool) == true { print("Passed live HTTPS page and remote bridge isolation"); exit(0) }
-            print("Browser check failed", error?.localizedDescription ?? ""); exit(1)
+            guard (result as? Bool) == true else {
+                print("Browser check failed", error?.localizedDescription ?? ""); exit(1)
+            }
+            self.desktop.evaluateJavaScript("document.querySelector('.window.front')?.id") { value, _ in
+                guard value as? String == "win-browser_2" else { print("Second window not active"); exit(1) }
+                _ = self.desktop.window?.makeFirstResponder(web)
+                self.desktop.evaluateJavaScript("document.querySelector('.window.front')?.id") { owner, _ in
+                    guard owner as? String == "win-browser" else { print("Native focus not routed", owner ?? "nil"); exit(1) }
+                    print("Passed live HTTPS, remote bridge isolation and native Browser focus routing"); exit(0)
+                }
+            }
         }
     }
 }

@@ -1,0 +1,57 @@
+.movingTab iframe{pointer-events:none}
+.webTab[draggable],.sourceTab[draggable]{cursor:grab}
+.webTab[draggable]:active,.sourceTab[draggable]:active{cursor:grabbing}
+dialog.layoutLibrary{width:670px;max-width:94vw;padding:18px 19px;border-radius:19px}
+.layoutLibrary header,.layoutCards section>div{display:flex;align-items:center;gap:8px}
+.layoutLibrary h2{margin:0;font-size:16px}
+.layoutLibrary p,.keyGuide p{font-size:12px;color:var(--muted);margin:15px 0 0}
+.layoutCards{margin:16px 0 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(177px,100%),1fr));gap:14px}
+.layoutCards section{min-width:0}
+.layoutCards section>button{display:flex;align-items:start;flex-direction:column;padding:8px;width:100%;text-align:left;border-radius:12px;gap:2px}
+.layoutCards section>button:hover{background:var(--wash)}
+.layoutCards .miniDesk{width:100%;height:auto;aspect-ratio:1.72;margin-bottom:9px;box-shadow:0 1px 4px #0002}
+.layoutCards .miniDesk span{border:1px solid #0002;overflow:hidden}
+.layoutCards .miniDesk img{width:26px;height:26px;max-width:95%;max-height:95%;object-fit:contain}
+.layoutCards .ell{max-width:100%}
+.layoutCards small{color:var(--muted)}
+.layoutCards section>div{justify-content:end;gap:2px}
+.layoutCards .tool{width:25px;height:23px}
+.layoutCards .sym{width:14px}
+.keyGuide>div{display:flex;justify-content:space-between;gap:10px;padding:6px 2px;border-top:1px solid var(--line);font-size:12px}
+.keyGuide kbd{font-family:inherit;color:var(--muted)}
+.keyGuide footer{text-align:right;margin-top:12px}
+#pop .row:focus-visible{background:var(--accent);color:white;outline:0}
+#dock button:focus-visible,#menubar button:focus-visible{outline:2px solid white;outline-offset:1px;background:#ffffff32;border-radius:7px}
+#dock button:focus-visible:before{opacity:1}
+#dock:focus-within{translate:0 0}
+.item:focus-visible,.grid .item:focus-visible,.tools button:focus-visible,input:focus-visible:not([type="range"]),textarea:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.window[data-app=files] .fileStatus{overflow-x:auto;scrollbar-width:thin;min-height:29px}
+@media(prefers-reduced-motion:reduce){*,*::after,*::before{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+@media(forced-colors:active){button:focus-visible,.item.picked,.chosen{outline:2px solid Highlight!important}.window{border:1px solid CanvasText}}
+/* Finder-style rows use the same tracks as the clickable headings. */
+.filesBody{container-type:inline-size;--cols:minmax(85px,1fr) 115px 65px minmax(82px,20%)}
+.columns,.listing .item{display:grid;grid-template-columns:var(--cols);column-gap:0;align-items:center}
+.columns{flex:none;padding:5px 17px;border-bottom:1px solid var(--line);font-size:11px;color:var(--muted)}
+.columns button{justify-content:flex-start;padding:0 7px;gap:4px}
+.columns button+button{border-left:1px solid var(--line)}
+.columns .sym{width:12px;height:12px}
+.columns button:hover,.columns button:has(svg){color:var(--fg)}
+.filesBody .grid.listing,#win-files .grid.listing{padding:7px 10px;gap:0}
+.grid.listing .item{flex:none;position:relative;min-width:0;padding:4px 7px;min-height:31px}
+.listing .item .art{position:absolute;left:13px;width:21px;height:21px}
+.listing .item:nth-of-type(even){background:var(--wash)}
+.listing .item span,.listing .item small{margin:0;padding:1px 7px;text-align:left;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;font-size:12px}
+.listing .item span{padding-left:34px}
+.listing .item small{font-size:11.5px}
+.listing .item.picked{color:white;background:var(--accent)}
+.listing .item.picked small{color:inherit}
+.listing .item.picked .art{box-shadow:none;background:none}
+.listing .item:focus-visible{outline-color:var(--fg);outline-width:1px}
+@container(max-width:480px){
+ .columns,.grid.listing .item{grid-template-columns:minmax(85px,1fr) 110px 65px}
+ .columns button:last-child,.grid.listing .item small:last-child{display:none}
+}
+@container(max-width:345px){
+ .columns,.grid.listing .item{grid-template-columns:minmax(85px,1fr) 65px}
+ .columns button:nth-child(2),.grid.listing .item small:first-of-type{display:none}
+}

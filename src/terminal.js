@@ -1,6 +1,6 @@
 // Commands resolve against Cove documents only. The host never gets commands.
 let terminal
-builders.terminal=()=>{terminal=buildShell(content('terminal'),'terminal','docs')}
+builders.terminal=()=>{terminal=win('terminal').shell=buildShell(content('terminal'),'terminal','docs')}
 actions.shellHere=key=>{
  launch('terminal')
  terminal.change(validFolder(key)?key:'docs')
@@ -14,12 +14,12 @@ function buildShell(c,id,initial){
  const write=t=>{log.textContent=(log.textContent+t+'\n').slice(-120000);c.scrollTop=c.scrollHeight}
  let cwd=initial,python=false,block=[],running=false,hist=[],n=0
  const prompt=()=>{
-   if(extra.has(id))extra.get(id).folder=cwd
-   if(id!=='code')saveWindows()
+   if(family(id)==='terminal'&&extra.has(id))extra.get(id).folder=cwd
+   if(family(id)!=='code')saveWindows()
    label.textContent=python?(block.length?'...':'>>>'):'guest@cove '+(cwd==='home'?'~':directory(cwd))+' %'
    c.scrollTop=c.scrollHeight
  }
- write('Cove OS 1.5  ·  Type help for commands or code . to edit this folder.\n')
+ write('Cove OS 1.6  ·  Type help for commands or code . to edit this folder.\n')
  prompt()
  function execute(code,interactive=false,file=null){
    running=true

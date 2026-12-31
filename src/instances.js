@@ -2,7 +2,7 @@
 // are shared. Only stable document IDs and folder keys go into sessionStorage.
 function canRestoreExtra(id,state){
  const type=family(id)
- if(type==='terminal'||type==='files')return true
+ if(tabApp(id)||type==='terminal'||type==='files')return true
  const d=lookup(state.doc)
  return live(d)&&d.type===(type==='notes'?'txt':'writer')
 }
@@ -16,7 +16,8 @@ function windowOptions(app){
 }
 actions.newWindow=(kind,_,docId)=>{
  const app=kind||family(active)
- if(!multi.includes(app))return toast('Open Files, Notes, Writer or Terminal for another window.')
+ if(!multi.includes(app))return toast('This app uses one window.')
+ if(tabApp(app)){if(!win(app))return launch(app);return newTabWindow(app)}
  const target=lookup(docId)
  if(target&&target.type!=='folder'){
    if((app==='writer'&&writers.writer===target.id&&win('writer'))||(app==='notes'&&noteID===target.id&&win('notes')))return launch(app)
@@ -51,9 +52,10 @@ actions.openExtra=id=>{
 }
 function buildExtra(id){
  const app=family(id),state=extra.get(id)
+ if(tabApp(id))return builders[app](id)
  if(app==='terminal'||app==='files'){
    if(!(app==='terminal'&&state.folder==='home')&&!validFolder(state.folder))state.folder='docs'
-   if(app==='terminal')buildShell(content(id),id,state.folder)
+   if(app==='terminal')win(id).shell=buildShell(content(id),id,state.folder)
    else folderWindow(id,state)
    return
  }
@@ -102,7 +104,10 @@ function folderWindow(id,state){
  }
  const open=d=>d.type==='folder'?go(folderKey(d)):actions.document(d.id)
  function mark(){
-   for(const b of $$('.item',grid))b.classList.toggle('picked',chosen?.id===+b.dataset.doc)
+   for(const b of $$('.item',grid)){
+     const on=chosen?.id===+b.dataset.doc
+     b.classList.toggle('picked',on);b.setAttribute('aria-pressed',on)
+   }
    $('.fileStatus',c).innerHTML=grid.childElementCount+' items<span class="spacer"></span>'+(chosen?cmd('folderOpen','Open')+cmd('folderPreview','Quick Look')+cmd('folderMore','More…'):'')
  }
  function render(){
@@ -131,7 +136,7 @@ function folderWindow(id,state){
      }
      el.oncontextmenu=e=>{e.preventDefault();chosen=d;mark();menuFor(d,e.clientX,e.clientY)}
    }
-   mark()
+   mark();wireFileKeys(id,k)
  }
  root.addEventListener('click',e=>{
    const el=e.target.closest('button[data-do]')
@@ -147,6 +152,7 @@ function folderWindow(id,state){
    }
    if(Object.hasOwn(local,op)){e.stopPropagation();local[op]()}
  })
+ root.chooseItem=d=>{chosen=d;mark()}
  root.selection=()=>chosen
  root.refreshFolder=render
  render()

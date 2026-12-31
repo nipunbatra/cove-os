@@ -109,3 +109,21 @@ assert(Number.isNaN(core.convert_unit(1,10,50)))
 assert.equal(core.convert_unit(100,30,31),212)
 assert.equal(core.convert_unit(1,56,54),1048576)
 console.log('Passed',conversions,'unit conversion round trips')
+let scaled=0
+for(const [w,h] of [[240,192],[510,401],[905,721],[1200,800],[2160,1510]]){
+  for(const mode of [0,1,2,3,4,5,6,7,8,9,12,19]){
+    frames.fill(0)
+    frame(2).set([1,5,140,135,700,478,mode,140,135,700,478,335])
+    assert.equal(core.scale_layout(ptr+2*size*4,12,1200,800,w,h),1)
+    checkBounds(2,w,h)
+    assert.equal(frame(2)[1],5)
+    assert.equal(frame(2)[6],mode)
+    assert(frame(1).every(x=>!x)&&frame(3).every(x=>!x))
+    if(mode)event(2,3,w,h)
+    checkBounds(2,w,h)
+    if(w>=900)assert.equal(frame(2)[2],Math.round(140*w/1200))
+    scaled++
+  }
+}
+assert.equal(core.scale_layout(ptr,11,1440,800,320,240),0)
+console.log('Passed',scaled,'layout scaling cases')

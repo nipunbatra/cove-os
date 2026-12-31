@@ -2,13 +2,24 @@
 
 The [live desktop](https://nipunbatra.github.io/cove-os/) follows the main branch. Version numbers identify releases that can be reproduced from a Git tag.
 
+## 1.6.0 · Workspaces and keyboard access
+
+Open **Browser** and **Code**. Right-click the green window control to pair them. Choose **Window → Save Window Layout**, give it a name and type that name in Spotlight to bring it back.
+
+- **Move a tab.** Drag a Browser or Code tab onto the desktop or another window of the same app. You can also right-click a tab or use the Window menu. Open up to four windows per app. Browser navigation history moves with the tab. The website reloads, so finish any forms first. Each Code window has its own integrated Terminal.
+- **Save the arrangement.** Up to 12 named layouts include window positions, sizes, split ratio and folders. Reopen, rename or remove them in **Window → Window Layouts**. The Blood window manager scales positions for a changed screen and remembers the floating size underneath a tile.
+- **Browse in Files.** Click a list heading to sort by name, modification date, size or kind. Click again to reverse the order. Files remembers your main view.
+- **Work from the keyboard.** Use F6 to reach files, arrow keys to navigate, Space for Quick Look and F2 to rename. Use F10 for menus and Shift-F10 for file actions. Open **Help → Keyboard Shortcuts** for the full list. Focus indicators, dialog names and Spotlight selection announcements have been updated.
+- **Recovery fixes.** Preserve pending edits during a restore. Avoid rebuilding history when clearing it. Warn about temporary media and shared storage pressure. A failed action that was rolled back must be repeated.
+- **Release checks.** Added 18 window and access scenarios, 12 recovery scenarios, 60 Wasm layout cases, two native Blood tests and five earlier-version upgrade fixtures. The Mac smoke test now exercises versions, tab moves and layout capture. Read the [audit and next milestones](AUDIT.md).
+
 ## 1.5.0 · Documents and recovery
 
 - Choose **File → Browse Versions** in Notes, Writer, Sheets, Python Lab or Code. Inspect earlier content, save a checkpoint, restore it in place or create a copy. In Files, right-click a document to find the same command.
 - **Settings → Storage** estimates space used by documents, versions, settings and other data. A persistent warning offers a retry if writes fail. Review Trash or clear earlier versions without deleting current files.
 - If a second desktop changes the stored data, the older copy pauses saving. Keep changed files in a recovery folder and reload, or export a separate archive first.
 - Export a portable settings file. Import checks the data format and SHA-256 checksum, previews the changes and offers one undo. Personal records and browser data are excluded.
-- Added nine recovery scenarios and an upgrade check from 1.4.
+- Added recovery scenarios and an upgrade check from 1.4.
 
 ## 1.4.0 · More windows, sound and an App Store
 

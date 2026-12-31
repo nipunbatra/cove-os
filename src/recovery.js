@@ -3,7 +3,7 @@
 const versionable=d=>live(d)&&['txt','html','py','csv','writer','sheets'].includes(d.type)
 const currentFile=()=>fileSelection()||lookup(extra.get(active)?.doc)||(
  active==='notes'?lookup(noteID):active==='python'?lookup(scriptID):active==='stickies'?sticky:
- active==='code'?ide?.current():lookup(writers[active]))
+ family(active)==='code'?tabHosts.get(active)?.current():lookup(writers[active]))
 const baselines=new Map(),checkpoints=new Map()
 function rememberDocs(){
  baselines.clear()
@@ -13,6 +13,7 @@ rememberDocs()
 const versionCap=600000,storageBudget=5*1024*1024
 let saveProblem='',leaving=false
 function saveState(status){
+ for(const host of tabHosts.values())host.showSaved?.()
  const el=$('#saveWarning')
  if(status===saveProblem)return
  saveProblem=status
@@ -40,17 +41,17 @@ function stale(){
 window.addEventListener('storage',e=>{
  if(e.key===scope||e.key===null)try{stale()}catch{saveState('failed')}
 })
-function persist(forceId=0,manual=false){
+function persist(forceId=0,manual=false,outgoing=null,clearing=false){
  if(leaving)return false
  try{
    if(stale())return false
    const now=Date.now(),added=[],idsHere=new Set(docs.map(d=>d.id))
    for(const d of docs){
      const old=baselines.get(d.id)
-     if(!versionable(d)||!old)continue
+     if(clearing||!versionable(d)||!old)continue
      const force=forceId===d.id
      if(!force&&(old.text===d.text||now-(checkpoints.get(d.id)||0)<30000))continue
-     const source=force&&manual?d:old
+     const source=force?(manual?d:outgoing||old):old
      if(source.text.length<=versionCap)added.push({id:d.id,time:now,text:source.text,manual:force&&manual})
    }
    const counts=new Map(),keep=[]
@@ -62,7 +63,7 @@ function persist(forceId=0,manual=false){
      keep.push(v);size+=v.text.length
      if(keep.length===60)break
    }
-   const value=JSON.stringify({preferences,docs,versions:keep})
+   const value=JSON.stringify({preferences,docs,versions:keep,serial})
    if(value!==baseSave){
      if(stale())return false
      localStorage.setItem(scope,value)
@@ -70,8 +71,7 @@ function persist(forceId=0,manual=false){
      for(const v of added)checkpoints.set(v.id,now)
      rememberDocs()
    }
-   if(value.length>1700000||saveProblem||!document.body.dataset.ready||added.length)
-     saveState(storageUse()>=storageBudget*.8?'pressure':'')
+   saveState(storageUse()>=storageBudget*.8?'pressure':'')
    return true
  }catch{saveState('failed');return false}
 }
@@ -88,12 +88,29 @@ actions.reviewSave=()=>{
    '<p>'+(copies.length?'Save '+copies.length+' changed file(s) in a new folder in Documents before reloading. ':'')+'Local settings, folder moves and deletions will be discarded. Export first to keep a separate archive.</p>'+
    '<div class="actions">'+cmd('quitDialog','Cancel','class="btn"')+cmd('backup','Export Files','class="btn"')+cmd('recoverCopies',copies.length?'Keep Copies & Reload':'Reload','class="btn primary"')+'</div>')
 }
-actions.recoverCopies=()=>{
+actions.recoverCopies=async()=>{
  try{
+   const button=$('[data-do=recoverCopies]',dialog)
+   if(!dialog.open||!button||button.disabled)return
+   button.disabled=true
+   const pending=JSON.stringify(docs)
+   const cancelled=()=>!dialog.open||!button.isConnected||pending!==JSON.stringify(docs)
    const raw=localStorage.getItem(scope),disk=JSON.parse(raw),copies=editedCopies()
-   if(!Array.isArray(disk?.docs))throw Error()
+   const problem=message=>{
+     const p=document.createElement('p')
+     p.setAttribute('role','alert');p.textContent=message
+     $('.actions',dialog).before(p);$('[data-do=recoverCopies]',dialog).disabled=true
+   }
+   if(docs.some(d=>live(d)&&binary(d)&&tempFiles.has(d.text)))return problem('Some media exists only in this tab. Export it before reloading.')
+   if(!raw&&copies.length)return problem('Storage was cleared elsewhere. Export your files before reloading.')
    if(copies.length){
-     let last=Math.max(serial,...disk.docs.map(d=>d.id))
+     if(!Array.isArray(disk?.docs))throw Error()
+     for(const file of copies.filter(binary)){
+       const durable=await storage('get',file.text)
+       if(cancelled())return
+       if(!durable)return problem('Media is missing. Export available files separately before reloading.')
+     }
+     let last=Math.max(serial,disk.serial||0,...disk.docs.map(d=>d.id))
      const names=new Set(disk.docs.map(d=>d.name))
      let name='Recovered files'
      for(let i=2;names.has(name);i++)name='Recovered files '+i
@@ -105,6 +122,7 @@ actions.recoverCopies=()=>{
        used.add(name)
        return {...d,id:++last,name,parent:folderKey(folder)}
      }))
+     disk.serial=last
      const value=JSON.stringify(disk)
      if(localStorage.getItem(scope)!==raw)throw Error()
      localStorage.setItem(scope,value)
@@ -112,7 +130,7 @@ actions.recoverCopies=()=>{
    leaving=true
    sessionStorage.removeItem(scope+'.session')
    location.reload()
- }catch{leaving=false;toast('Could not save copies. Export Files to keep your changes.')}
+ }catch{leaving=false;dialog.close();toast('Could not save copies. Export Files to keep your changes.')}
 }
 function versionText(d){
  if(d.type==='sheets')return csvText(d)
@@ -144,7 +162,7 @@ actions.versions=id=>{
  for(const b of $$('[data-version]',dialog))b.onclick=()=>select(+b.dataset.version)
  select(0)
  save.onclick=()=>{
-   if(d.text.length>versionCap)return toast('Export a copy. This file is too large for local versions.')
+   if(d.text.length>versionCap){dialog.close();return toast('Export a copy. This file is too large for local versions.')}
    if(persist(d.id,true))actions.versions(d.id);else dialog.close()
  }
  copy.onclick=()=>{
@@ -154,7 +172,7 @@ actions.versions=id=>{
  restore.onclick=()=>{
    const previous={...d}
    d.text=selected.text;d.time=Date.now()
-   if(!persist(d.id)){Object.assign(d,previous);dialog.close();return}
+   if(!persist(d.id,false,previous)){Object.assign(d,previous);dialog.close();return}
    dialog.close()
    if(writers[d.type]===d.id&&win(d.type))builders[d.type]()
    for(const [id,state] of extra)if(state.doc===d.id)buildExtra(id)
@@ -177,14 +195,20 @@ function storagePane(){
  '<h3>Backups</h3><div class="storageRows">'+group('Documents and media','backup','Export Files…')+group('Desktop settings','exportSettings','Export Settings…')+group('Restore from a file','importSettings','Import Settings…')+
  (preferences.undoSettings?group('Last settings import','undoSettings','Undo Import'):'')+'</div><p>Settings include appearance, Dock, widgets, sound and notification preferences. Files, contacts, calendar, reminders and browser data stay separate.</p>'
 }
-actions.retrySave=()=>{if(persist()){builders.settings();toast('Saved changes')}}
+actions.retrySave=()=>{
+ const last=baseSave
+ if(persist()){
+   builders.settings()
+   toast(last===baseSave?'No pending edits. Repeat the failed action.':'Saved current files. Repeat any failed action.')
+ }
+}
 actions.clearVersions=()=>{
  dialogBox('<h2>Clear all earlier versions?</h2><p>Current documents will stay in Files. Removing their history cannot be undone.</p><div class="actions">'+cmd('quitDialog','Cancel','class="btn"')+cmd('confirmClearVersions','Clear History','class="btn primary"')+'</div>')
 }
 actions.confirmClearVersions=()=>{
  const saved=versions
  versions=[]
- if(!persist())versions=saved
+ if(!persist(0,false,null,true))versions=saved
  else checkpoints.clear()
  dialog.close();builders.settings()
 }

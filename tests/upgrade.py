@@ -41,7 +41,7 @@ def check(p, version, engine):
                 q('[data-dock=browser]').click()
                 q('#win-browser [data-do=zoom]').click(button='right')
                 q('[data-do="pair:notes"]').click()
-            if version in ('v1.3.0','v1.4.0'):
+            if version in ('v1.3.0','v1.4.0','v1.5.0'):
                 q('[data-do=webNew]').click()
                 q('[data-dock=code]').click()
                 expect(q('.sourceTab')).to_have_count(1)
@@ -52,7 +52,7 @@ def check(p, version, engine):
             if version == 'v1.0.0':
                 expect(q('#win-finch')).to_be_visible()
             else:
-                if version in ('v1.3.0','v1.4.0'):
+                if version in ('v1.3.0','v1.4.0','v1.5.0'):
                     expect(q('.webTab')).to_have_count(2)
                     expect(q('.sourceTab')).to_have_count(1)
                 expect(q('#win-browser')).to_have_css('width','673px')
@@ -70,6 +70,6 @@ def check(p, version, engine):
 
 
 with sync_playwright() as p:
-    for version in ('v1.0.0', 'v1.2.0', 'v1.3.0', 'v1.4.0'):
+    for version in ('v1.0.0', 'v1.2.0', 'v1.3.0', 'v1.4.0','v1.5.0'):
         for engine in sys.argv[1:] or ('chromium', 'webkit'):
             check(p, version, engine)
