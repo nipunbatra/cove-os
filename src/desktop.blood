@@ -1,15 +1,23 @@
 namespace cove
 
 // A frame occupies 12 consecutive i32s: state, depth, x, y, width, height,
-// zoom, saved x/y/width/height, app's minimum width. Coordinates are in the
+// layout (0 floating, 1 zoom, 2–9 tiled), saved x/y/width/height, app's minimum width. Coordinates are in the
 // usable area below the menu and above the Dock. No host window references.
 priv fn clamp(n: i32, a: i32, b: i32) -> i32 { std.num.clamp<i32>(n,a,std.num.max(a,b)) }
 priv fn fit(mut frames: [i32], i: u64, w: i32, h: i32) {
-    if frames[i+6] == 1 {
-        frames[i+2] = 0
-        frames[i+3] = 0
-        frames[i+4] = w
-        frames[i+5] = h
+    let mode = frames[i+6]
+    if mode > 0 {
+        let side = mode == 2 || mode == 3 || mode >= 6
+        let row = mode >= 4
+        let right = mode == 3 || mode == 7 || mode == 9
+        let lower = mode == 5 || mode >= 8
+        // Use a single full-size window if the app would become unusable.
+        let split_x = side && w/2-2 >= frames[i+11]
+        let split_y = row && h/2-2 >= 250
+        frames[i+2] = if split_x && right { w/2+2 } else { 0 }
+        frames[i+3] = if split_y && lower { h/2+2 } else { 0 }
+        frames[i+4] = if split_x && !right { w/2-2 } else { w-frames[i+2] }
+        frames[i+5] = if split_y && !lower { h/2-2 } else { h-frames[i+3] }
     } else {
         frames[i+4] = clamp(frames[i+4],std.num.min(frames[i+11],w),w)
         frames[i+5] = clamp(frames[i+5],std.num.min(250,h),h)
@@ -46,11 +54,12 @@ pub fn event(mut frames: [i32], id: u32, action: u32, a: i32, b: i32, w: i32, h:
         4 => { frames[j+2] = a; frames[j+3] = b },
         5 => { frames[j+6] = 0; frames[j+4] = a; frames[j+5] = b },
         6 => {
-            frames[j+6] = 0
-            frames[j+2] = if a == 0 { 0 } else { w/2+2 }
-            frames[j+3] = 0
-            frames[j+4] = w/2-2
-            frames[j+5] = h
+            if a >= 0 && a < 8 {
+                if frames[j+6] == 0 {
+                    for k in 0..4u64 { frames[j+7+k] = frames[j+2+k] }
+                }
+                frames[j+6] = a + 2
+            }
         },
         8 => {
             for n in 0..count {
@@ -138,4 +147,58 @@ test "overview centers the last preview and adapts to orientation" {
     assert cells[8] == 300 && cells[9] == 400
     assert overview(mut cells,2,350,690) == 1
     assert overview(mut cells,4,350,690) == 0
+}
+
+// The low two bits retain the ordinary, minimized or hidden state. Bit 2
+// parks an open frame outside the selected desktop. Moving or removing a
+// desktop must never discard a window or turn a minimized app into a visible one.
+@export("workspace")
+pub fn workspace(mut frames: [i32], mut homes: [i32], target: i32, moving: i32, removing: i32) -> i32 {
+    if target < 0 || target >= 8 || homes.len()*12 != frames.len() { return -1 }
+    let best: i32 = -1
+    let highest: i32 = -1
+    for n in 0..homes.len() {
+        let i = 12*n
+        if frames[i] == 0 { continue }
+        if removing >= 0 {
+            if homes[n] == removing { homes[n] = target }
+            else if homes[n] > removing { homes[n] -= 1 }
+        }
+        if n.to_i32() == moving { homes[n] = target }
+        let status = frames[i] % 4
+        frames[i] = if homes[n] == target { status } else { status + 4 }
+        if frames[i] == 1 && frames[i+1] > highest {
+            highest = frames[i+1]
+            best = n.to_i32()
+        }
+    }
+    best
+}
+
+test "isolate desktops, move windows and preserve minimized state when merging" {
+    let f = [0i32;36]
+    let homes = [0i32,1i32,2i32]
+    f[0] = 1; f[1] = 3
+    f[12] = 2; f[13] = 2
+    f[24] = 1; f[25] = 4
+    assert workspace(mut f,mut homes,1,-1,-1) == -1
+    assert f[0] == 5 && f[12] == 2 && f[24] == 5
+    assert workspace(mut f,mut homes,1,0,-1) == 0
+    assert homes[0] == 1 && f[0] == 1
+    assert workspace(mut f,mut homes,0,-1,1) == 0
+    assert homes[1] == 0 && homes[2] == 1 && f[12] == 2
+    assert workspace(mut f,mut homes,1,-1,-1) == 2
+    assert workspace(mut f,mut homes,0,-1,-1) == 0
+}
+
+test "tile, reflow on resize, and restore the original floating frame" {
+    let f = [1i32,1,28,34,520,400,0,0,0,0,0,320]
+    assert event(mut f,0,6,0,0,1200,800) == 0
+    assert f[4] == 598 && f[5] == 800
+    assert event(mut f,0,6,7,0,1200,800) == 0
+    assert f[2] == 602 && f[3] == 402 && f[5] == 398
+    assert event(mut f,0,7,0,0,999,701) == 0
+    assert f[2]+f[4] == 999 && f[3]+f[5] == 701
+    assert event(mut f,0,3,0,0,999,701) == 0
+    assert f[2] == 28 && f[3] == 34 && f[4] == 520 && f[5] == 400
 }

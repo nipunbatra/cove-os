@@ -1,6 +1,6 @@
 """Black-box offline desktop checks. Run with Python Playwright from any cwd."""
 from pathlib import Path
-import os, sys
+import os, sys, re
 from playwright.sync_api import sync_playwright, expect
 
 HOME = Path(__file__).resolve().parents[1] / 'Cove.html'
@@ -11,7 +11,7 @@ def test(p, engine):
         options["executable_path"] = os.environ["CHROMIUM"]
     browser = getattr(p, engine).launch(**options)
     page = browser.new_page(viewport=dict(width=1390, height=900), offline=(engine=='chromium'), accept_downloads=True)
-    page.route('http*://**', lambda route:route.abort())
+    page.context.route(re.compile('^https?://'), lambda route:route.abort())
     page.set_default_timeout(4500)
     errors = []
     page.on('pageerror', lambda e: errors.append(str(e)[:220]))
@@ -46,7 +46,7 @@ def test(p, engine):
     try:
         page.goto(HOME.as_uri())
         expect(q('body')).to_have_attribute("data-ready","yes")
-        assert q('#dock button').count() == 15
+        assert q('#dock button').count() == 17
         page.mouse.move(25,350)
         shot("ready")
         dock("notes")
@@ -91,7 +91,7 @@ def test(p, engine):
         action('mini','#win-calc')
         expect(q('#win-calc')).to_be_hidden()
         action('overview','#menubar')
-        assert q('#overview button').count() == 4
+        assert q('#overview .preview').count() == 4
         page.mouse.move(25,350)
         shot('overview')
         action('launch:calc','#overview')
@@ -137,7 +137,7 @@ def test(p, engine):
         page.mouse.move(25,350)
         shot('dark')
         page.reload()
-        expect(q('html')).to_have_class('dark')
+        expect(q('html')).to_have_class(re.compile(r'\bdark\b'))
         expect(q('#noteText')).to_have_value('Independent document')
         print(engine, 'sketch, import, Finch editing, search and persistence passed',flush=True)
         action("night:light","#win-settings")
@@ -212,7 +212,7 @@ def test(p, engine):
         expect(q('#counter')).not_to_have_text('00:00:00')
         action('watch:toggle')
         q('[data-dock=launchpad]').click()
-        expect(q('.launchGrid button')).to_have_count(13)
+        expect(q('.launchGrid button')).to_have_count(16)
         action('start:files')
         action('dir:docs','#win-files aside')
         page.reload()

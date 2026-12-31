@@ -7,22 +7,25 @@ const core=new WebAssembly.Instance(new WebAssembly.Module(bytes(DATA.core))).ex
 core.__wasm_call_ctors()
 const scratch=core.blood_alloc(524288,16)
 const apps={
- files:['Files',730,450,365],finch:['Finch',860,625,350],writer:['Writer',790,668,360],sheets:['Sheets',913,575,360],
+ files:['Files',730,450,365],browser:['Browser',1000,675,350],finch:['Finch HTML',860,625,350],writer:['Writer',790,668,360],sheets:['Sheets',913,575,360],
  notes:['Notes',475,410,334],calendar:['Calendar',800,528,355],tasks:['Reminders',476,492,334],clock:['Clock',445,372,320],
- paint:['Sketch',645,480,369],calc:['Calculator',291,417,260],terminal:['Terminal',660,412,335],python:['Python Lab',940,610,385],settings:['Settings',481,478,335]
+ viewer:['Preview',920,650,345],player:['Player',805,566,350],paint:['Sketch',645,480,369],calc:['Calculator',291,417,260],terminal:['Terminal',660,412,335],python:['Python Lab',940,610,385],settings:['Settings',658,538,335]
 }
-const pinned=['files','launchpad','finch','writer','sheets','notes','calendar','tasks','clock','paint','calc','terminal','python','settings','trash']
+const pinned=['files','launchpad','browser','writer','sheets','notes','calendar','tasks','clock','viewer','player','paint','calc','terminal','python','settings','trash']
 const ids=Object.keys(apps),desk=$('#desk'),dialog=$('#dialog'),pop=$('#pop')
-const ptr=core.blood_alloc(ids.length*64,16),frames=new Int32Array(core.memory.buffer,ptr,ids.length*12)
+const ptr=core.blood_alloc(ids.length*68,16),frames=new Int32Array(core.memory.buffer,ptr,ids.length*12)
 const frame=id=>frames.subarray(ids.indexOf(id)*12,ids.indexOf(id)*12+12)
 const win=id=>$('#win-'+id),content=id=>$('.content',win(id))
 const native=window.webkit?.messageHandlers?.cove
 const actions={}
 const scope='cove.os.v1.'+(location.protocol==='file:'?'offline':location.pathname.replace(/index\.html$/,''))
-let active='',timer,drag,sw=0,sh=0,preferences={night:false,tint:0,brightness:1,size:52,widgets:true,tasks:[],events:[]},docs=[],loaded=false
+let active='',timer,drag,sw=0,sh=0,preferences={night:false,tint:0,brightness:1,size:52,widgets:true,magnify:true,autoHide:false,walls:['valley'],accent:'blue',alerts:[],quiet:false,tasks:[],events:[]},docs=[],loaded=false
 try{
  const saved=JSON.parse(localStorage.getItem(scope))
- if(saved){docs=saved.docs;Object.assign(preferences,saved.preferences);loaded=true}
+ if(saved){
+   docs=saved.docs;Object.assign(preferences,saved.preferences);loaded=true
+   if(!saved.preferences?.walls&&preferences.tint)preferences.walls[0]='coast'
+ }
 }catch{}
 if(!loaded)docs=starterDocs()
 let serial=Math.max(3,...docs.map(d=>d.id)),noteID=docs.find(d=>!d.deleted&&d.type==='txt')?.id
@@ -33,10 +36,12 @@ const tool=(k,name,label)=>cmd(k,sym(name),'class="tool" title="'+esc(label)+'" 
 const title=(id,s)=>$('.title',win(id)).textContent=s
 const toolbar=(id,s)=>$('.tools',win(id)).innerHTML=s
 function geometry(){
- let icon=Math.min(preferences.size,Math.floor((innerWidth-(innerWidth<=580?60:innerWidth<=690?140:180))/(innerWidth<=580?9:pinned.length)))
+ const count=$$('#dock button').filter(b=>getComputedStyle(b).display!=='none').length||1
+ const gap=innerWidth<=580?3:innerWidth<=920?7:9
+ let icon=Math.min(preferences.size,Math.floor((innerWidth-(innerWidth<=580?33:55)-gap*(count+2))/count))
  icon=Math.max(14,icon)
  document.documentElement.style.setProperty('--icons',icon+'px')
- document.documentElement.style.setProperty('--bottom',(icon+39)+'px')
+ document.documentElement.style.setProperty('--bottom',(preferences.autoHide&&innerWidth>700?12:icon+39)+'px')
  sw=desk.clientWidth;sh=desk.clientHeight
 }
 function sync(){
@@ -47,6 +52,7 @@ function sync(){
    el.hidden=!on
    el.classList.toggle('front',active===key)
    el.classList.toggle('zoom',!!f[6])
+   el.classList.toggle('tiled',f[6]>1)
    Object.assign(el.style,{zIndex:f[1]+1,left:f[2]+'px',top:f[3]+'px',width:f[4]+'px',height:f[5]+'px'})
  }
  $('#appname').textContent=apps[active]?.[0]||'Files'
@@ -59,7 +65,7 @@ function send(id,op,a=0,b=0){
 function create(id){
  const el=document.createElement('section')
  el.className='window';el.id='win-'+id;el.dataset.app=id
- el.innerHTML='<div class="top"><div class="lights">'+[['close','×','Close'],['mini','−','Minimize'],['zoom','↗','Zoom']].map(([k,s,t])=>cmd(k,s,'aria-label="'+t+'" title="'+t+'"')).join('')+'</div><span class="title">'+apps[id][0]+'</span><div class="tools"></div></div><div class="content"></div><div class="resize"></div>'
+ el.innerHTML='<div class="top"><div class="lights">'+[['close','×','Close'],['mini','−','Minimize'],['zoom','↗','Zoom · Hold the pointer here for layouts']].map(([k,s,t])=>cmd(k,s,'aria-label="'+t+'" title="'+t+'"')).join('')+'</div><span class="title">'+apps[id][0]+'</span><div class="tools"></div></div><div class="content"></div><div class="resize"></div>'
  desk.append(el)
  const f=frame(id),info=apps[id]
  let width=Math.min(info[1],sw-32),height=Math.min(info[2],sh-24)
@@ -67,6 +73,7 @@ function create(id){
  let x=(sw-width)*.5,y=(sh-height)*.45
  if(id==='files'&&sw>970){width=Math.min(732,Math.round(sw*.62));x=(sw-width)*.54;y=sh*.2}
  if(id==='notes'&&sw>870){width=Math.min(462,Math.round(sw*.364));x=sw*.555;y=sh*.34}
+ owners[ids.indexOf(id)]=current
  f.set([0,0,Math.round(x),Math.round(y),width,height,0,0,0,0,0,info[3]])
  return el
 }
@@ -75,22 +82,26 @@ function launch(id){
  if(id==='trash')return changeFolder('trash')
  if(!Object.hasOwn(apps,id))return
  if(active!==id)document.activeElement?.blur()
+ if(elsewhere(id)&&!resuming)switchSpace(homeOf(id))
  let el=win(id)
  const fresh=!el
- if(fresh)el=create(id)
+ if(fresh){el=create(id);if(draggableApp(id)&&!favorites().includes(id)){drawDock();geometry()}}
  send(id,0)
  if(fresh){
     builders[id]()
-    el.animate([{opacity:0,transform:'translateY(18px) scale(.96)'},{opacity:1,transform:'none'}],{duration:195,easing:'ease-out'})
+    if(!matchMedia('(prefers-reduced-motion: reduce)').matches)el.animate([{opacity:0,transform:'translateY(18px) scale(.96)'},{opacity:1,transform:'none'}],{duration:195,easing:'ease-out'})
  }
  if(id==='files'&&fresh)drawFiles()
  if(id==='terminal')$('#shellInput').focus()
 }
 function closeApp(id=active){
  if(!id||!win(id))return
+ if(id==='browser')disposeBrowser()
  if(id==='finch')browserCleanup?.()
+ if(id==='viewer'||id==='player')disposeMedia(id)
  if(id==='python'||id==='terminal')stopPython(id)
  win(id).remove()
+ if(draggableApp(id)&&!favorites().includes(id)){drawDock();geometry()}
  send(id,2)
 }
 function mini(id){
@@ -101,10 +112,12 @@ function mini(id){
  el.animate([{transform:'none',opacity:1},{transform:end,opacity:.12}],{duration:185,easing:'ease-in'}).onfinish=()=>{if(overview.hidden&&el===win(id))send(id,1)}
 }
 function desktop(){
- $('#dock').innerHTML=pinned.map(id=>(['terminal','trash'].includes(id)?'<i></i>':'')+cmd('launch:'+id,art(id),'data-dock="'+id+'" aria-label="'+(apps[id]?.[0]||(id==='launchpad'?'Launchpad':'Trash'))+'"')).join('')
+ installUI()
+ drawDock()
  desk.insertAdjacentHTML('afterbegin','<div id="widgets"></div><div id="shortcuts"></div><div id="snap" hidden></div>')
  buildMenu();applyPrefs();geometry();refreshDesktop();widgets()
  if(!restoreWindows())launch('files')
+ scheduleAlerts()
  document.body.dataset.ready='yes'
 }
 // A click inside an embedded tool never bubbles into the host page.
@@ -120,7 +133,7 @@ document.addEventListener('pointerdown',e=>{
  if(active!==id){document.activeElement?.blur();send(id,0)}
  const resize=e.target.closest('.resize')
  if(resize&&frame(id)[6])return
- if(!resize&&(!e.target.closest('.top')||e.target.closest('button,input,select')||frame(id)[6]))return
+ if(!resize&&(!e.target.closest('.top')||e.target.closest('button,input,select')))return
  drag={id,f:[...frame(id)],x:e.clientX,y:e.clientY,resize:!!resize}
  el.setPointerCapture(e.pointerId);document.body.classList.add('busy')
 })
@@ -128,16 +141,19 @@ document.addEventListener('pointermove',e=>{
  if(!drag)return
  const {id,f,x,y,resize}=drag,dx=e.clientX-x,dy=e.clientY-y
  if(!resize){
-   drag.dock=e.clientX<12?0:e.clientX>sw-12?1:e.clientY<28?2:-1
-   const hint=$('#snap')
-   hint.hidden=drag.dock===-1
-   hint.style.left=drag.dock===1?'50%':'0'
-   hint.style.width=drag.dock===2?'100%':'50%'
+   if(Math.abs(dx)+Math.abs(dy)<4&&!drag.moved)return
+   drag.moved=true
+   if(f[6]){
+     const ratio=(x-f[2])/f[4],offset=y-f[3]
+     send(id,3);f[6]=0
+     f[2]=x-ratio*frame(id)[4];f[3]=y-offset
+   }
+   drag.dock=snapTarget(id,e.clientX,e.clientY)
  }
  send(id,resize?5:4,f[resize?4:2]+dx,f[resize?5:3]+dy)
 })
 for(const k of ['pointerup','pointercancel','lostpointercapture'])document.addEventListener(k,()=>{
- if(drag&&k==='pointerup'&&drag.dock>=0)send(drag.id,drag.dock===2?3:6,drag.dock)
+ if(drag&&k==='pointerup'&&drag.dock>=0)placeWindow(drag.id,drag.dock)
  $('#snap').hidden=true;drag=null;document.body.classList.remove('busy')
 })
 document.addEventListener('dblclick',e=>{if(e.target.closest('.top')&&!e.target.closest('button,input'))send(active,3)})
@@ -146,18 +162,20 @@ document.addEventListener('click',e=>{
  if(!el)return
  const key=el.dataset.do
  if(key==='noteList'&&el.closest('#pop')){launch('notes');return actions.noteList(null,$('#win-notes [data-do=noteList]'))}
- if(!key.startsWith('menu:')&&!key.startsWith('panel:')&&!el.closest('.stay'))hidePop()
+ if(key==='media:guide'&&dialog.open)dialog.close()
+ if(!key.startsWith('menu:')&&!key.startsWith('panel:')&&!el.closest('.stay')&&!['clearAlerts','dismiss'].includes(key.split(':')[0]))hidePop()
  dispatch(key,el)
 })
 function dispatch(key,el){
  if(key!=='overview')endOverview()
  const [op,arg,extra]=key.split(':')
  if(op==='launch')return launch(arg)
+ if(op==='closeCurrent')return active==='browser'?actions.webClose():closeApp()
  if(op==='close')return closeApp()
  if(op==='mini')return mini(active)
  if(op==='zoom')return active&&send(active,3)
  if(op==='show')return send('files',8)
- if(op==='tile')return active&&send(active,6,+arg)
+ if(op==='tile')return active&&placeWindow(active,+arg)
  if(op==='quitDialog')return dialog.close()
  actions[op]?.(arg,el,extra)
 }
@@ -170,6 +188,7 @@ document.addEventListener('keydown',e=>{
  if(e.altKey&&e.key==='Tab'){e.preventDefault();actions.overview();return}
  if(!(e.ctrlKey||e.metaKey))return
  const k=e.key.toLowerCase()
+ if(k==='o'){e.preventDefault();return actions.import()}
  if(['m','k','s','n','e'].includes(k)){
    e.preventDefault();dispatch(({m:'mini',k:'spot',s:'exportActive',n:'newFile',e:'overview'})[k])
  }
@@ -192,22 +211,26 @@ function endOverview(){
 }
 actions.overview=()=>{
  if(!overview.hidden)return endOverview()
- const open=ids.filter(id=>win(id))
- if(!open.length)return toast('Open an app from the Dock first.')
+ const open=ids.filter(id=>win(id)&&!elsewhere(id))
+ const band=sh>450?120:86
  hidePop()
  const offset=ptr+ids.length*48
- core.overview(offset,ids.length*4,open.length,sw,sh)
+ core.overview(offset,ids.length*4,open.length,sw,sh-band)
  const cells=new Int32Array(core.memory.buffer,offset,ids.length*4)
  overview.hidden=false
  desk.classList.add('overview')
+ spaceStrip()
+ if(!open.length)overview.insertAdjacentHTML('beforeend','<div class="noWindows">No open windows on this desktop</div>')
  for(const [i,id] of open.entries()){
    const el=win(id),f=frame(id),[x,y,w,h]=cells.subarray(i*4,i*4+4)
    const scale=Math.min(1,Math.max(.03,(w-26)/f[4]),Math.max(.03,(h-53)/f[5]))
-   const left=x+(w-f[4]*scale)/2,top=y+(h-f[5]*scale-31)/2
+   const left=x+(w-f[4]*scale)/2,top=band+y+(h-f[5]*scale-31)/2
    el.hidden=false;el.inert=true
    el.style.transform='translate('+(left-f[2])+'px,'+(top-f[3])+'px) scale('+scale+')'
    const t=document.createElement('button')
    t.className='preview'
+   t.draggable=true
+   t.ondragstart=e=>e.dataTransfer.setData('text/cove-window',id)
    t.dataset.do='launch:'+id
    t.setAttribute('aria-label',apps[id][0])
    t.innerHTML='<span>'+art(id)+'<b class="ell">'+apps[id][0]+'</b></span>'
@@ -215,23 +238,15 @@ actions.overview=()=>{
    t.style.setProperty('--cell',Math.max(50,w-10)+'px')
    overview.append(t)
  }
- overview.querySelector('button').focus({preventScroll:true})
+ const first=$('.preview',overview)||$('.spacePick',overview)
+ first?.focus({preventScroll:true})
 }
 overview.addEventListener('click',e=>{if(e.target===overview)endOverview()})
 overview.onkeydown=e=>{
  if(!e.key.startsWith('Arrow'))return
  e.preventDefault()
- const buttons=[...overview.children],n=buttons.length
+ const buttons=$$('.spacePick,.preview,.addDesktop',overview),n=buttons.length
  const dir=['ArrowRight','ArrowDown'].includes(e.key)?1:-1
  buttons[(buttons.indexOf(document.activeElement)+dir+n)%n].focus()
 }
-$('#dock').addEventListener('contextmenu',e=>{
- const button=e.target.closest('[data-dock]')
- if(!button)return
- e.preventDefault()
- endOverview()
- const id=button.dataset.dock
- const label=apps[id]?.[0]||(id==='launchpad'?'Launchpad':'Trash')
- popupAt(e.clientX-80,e.clientY-124,row('launch:'+id,'Open '+label)+(id==='trash'?row('emptyTrash','Empty Trash…'):'')+(win(id)?row('quit:'+id,'Close '+label):'')+sep+row('overview','All Windows'))
-})
 actions.quit=id=>closeApp(id)

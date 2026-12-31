@@ -29,9 +29,9 @@ aside small{font-size:11px;font-weight:600;color:var(--muted);margin:0 9px 7px}
  [data-app=files] .tools{gap:0}
  [data-app=files] .tools .tool{width:23px}
  [data-app=files] .content{grid-template-columns:1fr;grid-template-rows:35px 1fr}
- aside{flex-direction:row;padding:0 5px 3px}
- aside small,aside .sym{display:none}
- aside button{font-size:11px;padding:5px 6px}
+ [data-app=files] aside{flex-direction:row;padding:0 5px 3px}
+ [data-app=files] aside small,[data-app=files] aside .sym{display:none}
+ [data-app=files] aside button{font-size:11px;padding:5px 6px}
  .grid{grid-template-columns:repeat(auto-fill,minmax(78px,1fr));padding:12px}
 }
 [data-app=notes] .top{background:var(--paper);border-bottom:0}
@@ -70,21 +70,7 @@ aside small{font-size:11px;font-weight:600;color:var(--muted);margin:0 9px 7px}
 #markup{display:block;width:39%;background:#1c242e;color:#d4e4f4;resize:none;padding:14px;font:12px/1.6 var(--mono)}
 #pageURL{width:100%;min-width:0;margin:0 4px;border-radius:7px;background:var(--wash);text-align:center;padding:5px 8px;font-size:12px}
 #pageURL:focus{outline:2px solid var(--accent);text-align:left}
-.prefs{display:flex;flex-direction:column;padding:17px 23px;gap:14px}
-.prefs .flex{margin-bottom:6px}
-.prefs strong{font-size:14px;font-weight:600}
-.prefs p{font-size:12px;color:var(--muted);margin:0}
-.prefs label{display:flex;align-items:center;justify-content:space-between;gap:9px;margin-top:5px}
-.prefs label input{width:54%}
-.walls{display:flex;gap:10px;margin-bottom:8px}
 .wall{flex:1;aspect-ratio:1.45;background:center/cover url(data:image/svg+xml;base64,@@WALL@@);border-radius:8px}
-.wall.sel{outline:2px solid #268cff;outline-offset:2px}
-#pop .prefs{width:290px;padding:13px;gap:10px}
-.calendar{padding:14px;text-align:center}
-.calendar div{display:grid;grid-template-columns:repeat(7,32px);row-gap:4px;margin-top:8px}
-.calendar small{color:var(--muted)}
-.calendar span{padding:5px;border-radius:20px}
-.calendar .today{background:var(--accent);color:white}
 .about{text-align:center;padding:14px}
 .about .art{width:70px;height:70px}
 .about p{color:var(--muted);text-align:left}

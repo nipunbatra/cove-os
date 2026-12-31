@@ -4,8 +4,8 @@ const folderKey=d=>'f'+d.id
 const lookup=id=>docs.find(d=>d.id===Number(id))
 const inFolder=d=>d.parent||'docs'
 const directory=k=>folderNames[k]||lookup(k.slice(1))?.name||'Documents'
-const fileIcon=d=>({csv:'sheets',png:'paint',html:'finch',writer:'writer',sheets:'sheets',py:'python',folder:'folder'})[d.type]||'doc'
-const labelFor=d=>({csv:'CSV table',png:'Drawing',html:'Web page',writer:'Document',sheets:'Spreadsheet',py:'Python script',folder:'Folder'})[d.type]||'Text'
+const fileIcon=d=>({image:'viewer',pdf:'viewer',video:'player',audio:'player',csv:'sheets',png:'paint',html:'finch',writer:'writer',sheets:'sheets',py:'python',folder:'folder'})[d.type]||'doc'
+const labelFor=d=>({image:'Image',pdf:'PDF document',video:'Movie',audio:'Audio',csv:'CSV table',png:'Drawing',html:'Web page',writer:'Document',sheets:'Spreadsheet',py:'Python script',folder:'Folder'})[d.type]||'Text'
 const live=d=>d&&!d.deleted
 const validFolder=k=>['docs','pictures','desktop','downloads'].includes(k)||(k.startsWith('f')&&live(lookup(k.slice(1)))&&lookup(k.slice(1)).type==='folder')
 const destination=()=>validFolder(locationKey)?locationKey:'docs'
@@ -70,6 +70,7 @@ function refreshDesktop(){
 }
 function drawFiles(){
  refreshDesktop()
+ for(const app of ['viewer','player'])mediaList(app)
  if(!win('files'))return
  if(!Object.hasOwn(folderNames,locationKey)&&!validFolder(locationKey))locationKey='home'
  const k=locationKey,rows=[]
@@ -78,6 +79,7 @@ function drawFiles(){
  const found=docs.filter(d=>k==='trash'?d.deleted:live(d)&&((k==='home'||k==='recent')?d.type!=='folder':inFolder(d)===k)).sort((a,b)=>b.time-a.time)
  for(const d of (k==='home'?found.slice(0,6):found))rows.push(['document:'+d.id,fileIcon(d),d.name,labelFor(d),d.id])
  const where=directory(k)
+ if(k==='home')rows.push(['media:guide','viewer','Welcome.pdf','PDF document'],['media:tides','player','Tides.mp4','Movie'])
  title('files',where)
  toolbar('files',tool('goBack','left','Previous folder')+tool('goNext','right','Next folder')+'<b class="ell">'+esc(where)+'</b><span class="spacer"></span>'+tool('addMenu','plus','Create')+tool('import','download','Import file')+tool('layout',listMode?'grid':'list','Switch view')+tool('spot','search','Search'))
  const side=Object.keys(folderNames).map((key,i)=>cmd('dir:'+key,sym(['home','clock','grid','desk','file','download','image','trash'][i])+folderNames[key],'data-dir="'+key+'" class="'+(key===k?'chosen':'')+'"')).join('')
@@ -104,6 +106,7 @@ function drawFiles(){
    el.ondblclick=()=>dispatch(el.dataset.open)
    el.onkeydown=e=>{
      if(e.key==='Enter'){e.preventDefault();dispatch(el.dataset.open)}
+     if(e.key===' '&&el.dataset.open.startsWith('media:')){e.preventDefault();quickMedia(mediaById(el.dataset.open.slice(6)))}
      if(e.key===' '&&live(d)&&d.type!=='folder'){e.preventDefault();choose();previewFile(d)}
      if(e.key==='Backspace'&&e.metaKey&&live(d)){e.preventDefault();actions.trash(d.id)}
    }
@@ -139,14 +142,16 @@ actions.duplicate=id=>{const d=lookup(id);addFile(d.name,d.text,d.type,inFolder(
 actions.writeCopy=id=>{const d=lookup(id);openOffice(addFile(d.name,esc(d.text).replaceAll('\n','<br>'),'writer').id)}
 actions.preview=id=>previewFile(lookup(id))
 function previewFile(d){
+ if(binary(d))return quickMedia(d)
  const body=d.type==='png'?'<img alt="Sketch" src="'+esc(d.text)+'">':d.type==='writer'?'<article>'+cleanDocument(d.text)+'</article>':'<pre>'+esc(asText(d).slice(0,80000))+'</pre>'
  dialogBox('<header>'+tool('quitDialog','close','Close preview')+art(fileIcon(d))+'<b class="ell">'+esc(d.name)+'</b><span class="spacer"></span>'+cmd('openPreview:'+d.id,'Open','class="btn"')+'</header><div>'+body+'</div>','quick')
 }
-actions.openPreview=id=>{dialog.close();actions.document(id)}
+actions.openPreview=id=>{dialog.close();if(samples.some(d=>d.id===id))actions.media(id);else actions.document(id)}
 dialog.addEventListener('keydown',e=>{if(e.key===' '&&dialog.classList.contains('quick')){e.preventDefault();dialog.close()}})
 actions.document=id=>{
  const d=lookup(id)
  if(!live(d))return toast('Restore the document from Trash first.')
+ if(binary(d))return showMedia(d)
  if(d.type==='folder')return changeFolder(folderKey(d))
  if(d.type==='writer'||d.type==='sheets')return openOffice(id)
  if(d.type==='py')return actions.script(id)
@@ -162,6 +167,8 @@ actions.newnote=()=>{
 actions.trash=id=>{
  const d=lookup(id);if(!live(d))return
  if(d.type==='folder'&&docs.some(f=>live(f)&&inFolder(f)===folderKey(d)))return toast('Move the folder’s contents out first.')
+ if(preferences.walls.includes('user'+d.id)){preferences.walls=preferences.walls.map(k=>k==='user'+d.id?'coast':k);applyWallpaper()}
+ for(const app of ['viewer','player'])if(mediaState[app].doc===d)closeApp(app)
  if(writers[d.type]===d.id)closeApp(d.type)
  if(d.type==='py'&&scriptID===d.id)closeApp('python')
  d.deleted=true;selected=null;persist();drawFiles()
@@ -173,7 +180,10 @@ actions.emptyTrash=()=>{
  if(!n)return toast('Trash is empty.')
  dialogBox('<h2>Empty Trash?</h2><p>Permanently remove '+n+(n===1?' item':' items')+' from Cove? This cannot be undone.</p><div class="actions">'+cmd('quitDialog','Cancel','type="button" class="btn"')+cmd('confirmEmpty','Empty Trash','class="btn primary"')+'</div>')
 }
-actions.confirmEmpty=()=>{dialog.close();docs=docs.filter(d=>!d.deleted);selected=null;persist();drawFiles()}
+actions.confirmEmpty=()=>{dialog.close();const old=docs;docs=docs.filter(d=>!d.deleted);selected=null
+ if(!persist()){docs=old;return}
+ for(const item of old)if(item.deleted&&binary(item))forgetBlob(item.text)
+ drawFiles()}
 actions.restore=id=>{
  const d=lookup(id)
  relocate(d,validFolder(inFolder(d))?inFolder(d):'docs')
@@ -192,8 +202,13 @@ actions.rename=id=>{
 actions.import=()=>$('#import').click()
 $('#import').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)importOne(f,destination())}
 async function importOne(f,folder){
+ if(kind(f)){
+   const d=await importMedia(f,folder)
+   if(d)showMedia(d)
+   return
+ }
  if(/\.cove$/i.test(f.name)){
-   if(f.size>12000000)return toast('This backup is too large.')
+   if(f.size>112000000)return toast('This backup is too large.')
    return importArchive(await f.text())
  }
  if(f.size>400000)return toast('Choose a file smaller than 400 KB.')
@@ -211,11 +226,13 @@ function download(name,data,png=false){
 }
 actions.export=id=>{
  const d=lookup(id);if(!d||d.type==='folder')return toast('Choose a document in Files.')
+ if(binary(d))return exportBinary(d)
  if(d.type==='writer')return download(d.name+'.html',writerHTML(d))
  if(d.type==='sheets')return download(d.name+'.csv',csvText(d))
  download(d.name+(/\.\w{1,6}$/.test(d.name)?'':'.'+d.type),d.text,d.type==='png')
 }
 actions.exportActive=()=>{
+ if(['viewer','player'].includes(active))return actions.saveMedia(active)
  if(active==='paint')return actions.paintSave()
  if(active==='finch')return actions.savePage()
  if(active==='notes')return actions.export(noteID)
@@ -227,18 +244,27 @@ actions.exportActive=()=>{
 
 // A portable document archive preserves rich text, editable formulas and folders.
 // Imports are additive, always inside one new folder. Scripts are never run here.
-actions.backup=()=>{
- const items=docs.filter(live)
- download('Cove Files.cove',JSON.stringify({version:1,items}))
+actions.backup=async()=>{
+ const items=docs.filter(live).map(d=>({...d}))
+ try{
+   let size=0
+   for(const d of items.filter(binary)){
+     const file=await mediaBlob(d);size+=file.size
+     if(size>64*1024*1024)return toast('The archive exceeds 64 MiB of media. Export large files individually first.')
+     d.text=await new Promise((ok,fail)=>{const reader=new FileReader();reader.onload=()=>ok(reader.result);reader.onerror=fail;reader.readAsDataURL(file)})
+   }
+   download('Cove Files.cove',JSON.stringify({version:2,items}))
+ }catch{toast('Could not read an original. No backup was made.')}
 }
-function importArchive(text){
+async function importArchive(text){
+ const inserted=[]
  try{
    const archive=JSON.parse(text)
-   if(archive.version!==1||!Array.isArray(archive.items)||archive.items.length>3000)throw Error()
+   if(![1,2].includes(archive.version)||!Array.isArray(archive.items)||archive.items.length>3000)throw Error()
    const root={type:'folder',name:unique('Imported files','docs'),parent:'docs',id:++serial,time:Date.now(),text:''}
    const items=[root],map=new Map(),parents=new Map()
    for(const d of archive.items){
-     if(!Number.isSafeInteger(d.id)||map.has(d.id)||typeof d.name!=='string'||typeof d.text!=='string'||!['txt','py','html','writer','folder','png','sheets','csv'].includes(d.type))throw Error()
+     if(!Number.isSafeInteger(d.id)||map.has(d.id)||typeof d.name!=='string'||typeof d.text!=='string'||!['txt','py','html','writer','folder','png','sheets','csv',...mediaTypes].includes(d.type))throw Error()
      const entry={id:++serial,type:d.type,name:d.name.slice(0,180),text:d.text,time:Date.now(),parent:folderKey(root)}
      if(d.type==='png'&&!/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(d.text))throw Error()
      if(d.type==='writer')entry.text=cleanDocument(d.text)
@@ -263,9 +289,15 @@ function importArchive(text){
      let p=d.parent,count=0
      while(links.has(p)){if(count++>128)throw Error();p=links.get(p)}
    }
+   for(const d of items.filter(binary)){
+     const m=/^data:([\w+./-]*);base64,/.exec(d.text)
+     if(!m||!(/^(application\/pdf|image\/|audio\/|video\/)/.test(m[1])||!m[1]))throw Error()
+     d.text=await putBlob(new Blob([bytes(d.text.slice(m[0].length))],{type:m[1]}))
+     inserted.push(d.text)
+   }
    const original=docs
    docs=[...items,...docs]
-   if(!persist()){docs=original;return}
+   if(!persist()){docs=original;inserted.forEach(forgetBlob);return}
    changeFolder(folderKey(root));toast('Files imported into Documents')
- }catch{toast('This archive could not be imported. Choose a Cove Files backup.')}
+ }catch{inserted.forEach(forgetBlob);toast('This archive could not be imported. Choose a Cove Files backup.')}
 }

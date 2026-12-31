@@ -9,12 +9,14 @@ final class Desktop: NSObject, NSApplicationDelegate, WKUIDelegate, WKNavigation
     let testing = CommandLine.arguments.contains("--smoke")
     var window: NSWindow!
     var view: WKWebView!
+    var browser: BrowserHost!
 
     func applicationDidFinishLaunching(_ note: Notification) {
         let config = WKWebViewConfiguration()
         if testing { config.websiteDataStore = .nonPersistent() }
         config.userContentController.add(self, name: "cove")
         view = WKWebView(frame: .zero, configuration: config)
+        browser = BrowserHost(desktop: view)
         view.navigationDelegate = self
         view.uiDelegate = self
         view.allowsBackForwardNavigationGestures = false
@@ -63,13 +65,15 @@ final class Desktop: NSObject, NSApplicationDelegate, WKUIDelegate, WKNavigation
         app.addItem(withTitle:"Hide Cove", action:#selector(NSApplication.hide(_:)), keyEquivalent:"h")
         app.addItem(withTitle:"Quit Cove", action:#selector(NSApplication.terminate(_:)), keyEquivalent:"q")
         let file = menu("File")
+        command(file, "Open or Import…", "o", "import")
         command(file, "New", "n", "newFile")
         command(file, "New Document", "", "newOffice:writer")
         command(file, "New Spreadsheet", "", "newOffice:sheets")
         command(file, "New Note", "", "newnote")
         command(file, "Save or Export", "s", "exportActive")
         file.addItem(.separator())
-        file.addItem(withTitle:"Close Desktop", action:#selector(NSWindow.performClose(_:)), keyEquivalent:"w")
+        command(file, "Close Tab or Active App", "w", "closeCurrent")
+        file.addItem(withTitle:"Close Desktop", action:#selector(NSWindow.performClose(_:)), keyEquivalent:"W")
         let edit = menu("Edit")
         edit.addItem(withTitle:"Undo", action:Selector(("undo:")), keyEquivalent:"z")
         edit.addItem(withTitle:"Redo", action:Selector(("redo:")), keyEquivalent:"Z")
@@ -78,12 +82,21 @@ final class Desktop: NSObject, NSApplicationDelegate, WKUIDelegate, WKNavigation
         edit.addItem(withTitle:"Copy", action:#selector(NSText.copy(_:)), keyEquivalent:"c")
         edit.addItem(withTitle:"Paste", action:#selector(NSText.paste(_:)), keyEquivalent:"v")
         edit.addItem(withTitle:"Select All", action:#selector(NSText.selectAll(_:)), keyEquivalent:"a")
+        let browse = menu("Browser")
+        command(browse, "New Tab", "t", "newTab")
+        command(browse, "Open Location…", "l", "location")
+        command(browse, "Close Tab", "", "webClose")
+        command(browse, "Back", "[", "webBack")
+        command(browse, "Forward", "]", "webForward")
+        command(browse, "Reload", "r", "webReload")
+        command(browse, "Bookmarks and History", "", "webLibrary")
         let desktop = menu("Desktop")
         command(desktop, "All Windows", "e", "overview")
         command(desktop, "Search…", "k", "spot")
         command(desktop, "Show or Restore Desktop", "d", "show")
         command(desktop, "Minimize Active App", "m", "mini")
         command(desktop, "Zoom Active App", "", "zoom")
+        command(desktop, "Move & Resize…", "", "layouts")
         desktop.addItem(.separator())
         let full = desktop.addItem(withTitle:"Toggle Full Screen",action:#selector(NSWindow.toggleFullScreen(_:)),keyEquivalent:"f")
         full.keyEquivalentModifierMask = [.control,.command]
@@ -91,6 +104,7 @@ final class Desktop: NSObject, NSApplicationDelegate, WKUIDelegate, WKNavigation
 
     @objc func invoke(_ item: NSMenuItem) {
         guard let key = item.representedObject as? String else { return }
+        window.makeFirstResponder(view)
         view.evaluateJavaScript("window.coveCommand('\(key)')")
     }
 
@@ -123,7 +137,12 @@ final class Desktop: NSObject, NSApplicationDelegate, WKUIDelegate, WKNavigation
         panel.beginSheetModal(for:window) { completionHandler($0 == .OK ? panel.urls : nil) }
     }
     func userContentController(_ c: WKUserContentController, didReceive m: WKScriptMessage) {
+        if m.frameInfo.isMainFrame, m.webView === view, let msg = m.body as? [String: Any], msg["browser"] != nil {
+            browser.handle(msg)
+            return
+        }
         if testing, m.frameInfo.isMainFrame, let result = m.body as? String {
+            if result == "Site loaded" { browser.checkWebsite(); return }
             print(result)
             exit(result.hasPrefix("Passed") ? 0 : 1)
         }
@@ -147,11 +166,30 @@ final class Desktop: NSObject, NSApplicationDelegate, WKUIDelegate, WKNavigation
 
     func webView(_ v: WKWebView, didFinish navigation: WKNavigation!) {
         guard testing else { return }
+        if CommandLine.arguments.contains("--live-browser") {
+            v.evaluateJavaScript("""
+              window.coveCommand('launch:browser')
+              const field = document.querySelector('#webURL')
+              field.value = 'blood-lang.org'
+              field.form.requestSubmit()
+              const poll = setInterval(() => {
+                if (!document.querySelector('.webTab span')?.textContent.startsWith('Blood')
+                    || document.querySelector('[data-do=webReload]').title !== 'Reload') return
+                clearInterval(poll)
+                setTimeout(() => window.webkit.messageHandlers.cove.postMessage('Site loaded'), 700)
+              }, 100)
+            """, completionHandler: nil)
+            return
+        }
         let check = """
         (() => {
           const run = window.coveCommand
           const $ = selector => document.querySelector(selector)
           const report = value => window.webkit.messageHandlers.cove.postMessage(value)
+          run('launch:browser')
+          run('webNew')
+          if (document.querySelectorAll('.webTab').length !== 2) throw new Error('Tab creation')
+          run('close')
           run('launch:notes')
           run('launch:calc')
           for (const key of ['7','×','6','=']) run('key:'+key)
@@ -163,7 +201,7 @@ final class Desktop: NSObject, NSApplicationDelegate, WKUIDelegate, WKNavigation
           if (document.body.dataset.ready !== 'yes' || !$('#noteText') || !$('#paper')
               || $('#result').textContent !== '42' || !$('#pages canvas')
               || $('[data-cell=D6]').textContent !== '5800'
-              || document.querySelectorAll('#overview button').length !== 7) throw new Error('Desktop test failed')
+              || document.querySelectorAll('#overview .preview').length !== 7) throw new Error('Desktop test failed')
           run('overview')
           run('runPy')
           const probe=setInterval(()=>{

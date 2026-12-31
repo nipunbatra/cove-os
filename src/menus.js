@@ -5,7 +5,7 @@ function buildMenu(){
  cmd('menu:app','Files','id="appname"')+['File','Edit','View','Window','Help'].map(n=>cmd('menu:'+n,n)).join('')+
  '<div class="spacer"></div>'+cmd('overview',sym('grid'),'aria-label="All windows" title="All windows  ⌘E" class="optional statusicon"')+cmd('show',sym('windows'),'aria-label="Show desktop" title="Show desktop" class="optional statusicon"')+
  cmd('spot',sym('search'),'aria-label="Search" class="statusicon" title="Search  ⌘K"')+
- cmd('panel:settings',sym('toggle'),'aria-label="Control Center" class="statusicon" title="Control Center"')+cmd('panel:calendar','','id="clock"')
+ cmd('panel:settings',sym('toggle'),'aria-label="Control Center" class="statusicon" title="Control Center"')+cmd('panel:calendar','','id="clock" aria-label="Notification Center" title="Notification Center"')
  const clock=()=>$('#clock').textContent=new Date().toLocaleString('en-US',innerWidth<650?{hour:'numeric',minute:'2-digit'}:{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}).replaceAll(',','').replace(' at ','  ')
  clock();setInterval(clock,10000)
 }
@@ -40,17 +40,17 @@ actions.full=async()=>{
  try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}
  catch{toast('Use your browser’s full screen command.')}
 }
-actions.about=()=>dialogBox('<div class="about">'+art('cove')+'<h2>Cove</h2>Desktop simulator 1.0<p>Blood handles the windows, math, word counts and Finch layout. The apps share a local desktop. Drag a window to an edge to tile it. Select a file and press Space to preview it. Use Files to open, import or export a document.</p><p>Use ⌘K for search, ⌘E for all windows and ⌘M to minimize. In Finch, use the angle brackets to edit HTML and CSS. Sketch saves a copy to Pictures with the folder button.</p><p>Files live in this app’s local storage. Export anything you want to keep separately. Use File → Export All Files to move documents between devices. Terminal works within Cove. Python runs locally in WebAssembly.</p>'+cmd('quitDialog','Done','class="btn primary"')+'</div>')
+actions.about=()=>dialogBox('<div class="about">'+art('cove')+'<h2>Cove</h2>Desktop simulator 1.2<p>Blood handles the windows, math, word counts and Finch layout. The apps share a local desktop. Drag a window to an edge to tile it. Select a file and press Space to preview it. Use Files to open, import or export a document.</p><p>Use ⌘K for search, ⌘E for all windows and ⌘M to minimize. Open Browser to visit websites. In Finch HTML, use the angle brackets to edit HTML and CSS. Sketch saves a copy to Pictures with the folder button.</p><p>Files live in this app’s local storage. Export anything you want to keep separately. Use File → Export All Files to move documents between devices. Terminal works within Cove. Python runs locally in WebAssembly.</p>'+cmd('quitDialog','Done','class="btn primary"')+'</div>')
 actions.menu=(k,el)=>{
  let name=apps[active]?.[0]||'Files'
  const menus={
  main:row('about','About Cove')+sep+row('launch:settings','System Settings…')+row('dir:apps','Applications')+row('launchpad','Launchpad')+row('sleep','Sleep')+sep+row('show','Show or restore desktop')+row('spot','Search','⌘K'),
  app:row('about','About Cove')+row('launch:settings','Settings…')+sep+(active?row('mini','Minimize '+name,'⌘M')+row('close','Close '+name):row('launch:files','Open Files')),
- File:row('newFile','New','⌘N')+row('newOffice:writer','New Document')+row('newOffice:sheets','New Spreadsheet')+row('newnote','New Note')+row('folder','New Folder…')+row('import','Import File…')+row('dir:docs','Documents')+row('exportActive','Save or Export','⌘S')+sep+row('backup','Export All Files…')+sep+row('dir:trash','Open Trash')+row('emptyTrash','Empty Trash…'),
+ File:(active==='browser'?row('webNew','New Tab')+row('webLocation','Open Location…')+row('webClose','Close Tab')+sep:'')+row('newFile','New','⌘N')+row('newOffice:writer','New Document')+row('newOffice:sheets','New Spreadsheet')+row('newnote','New Note')+row('folder','New Folder…')+row('import','Open or Import…','⌘O')+row('dir:docs','Documents')+row('exportActive','Save or Export','⌘S')+sep+row('backup','Export All Files…')+sep+row('dir:trash','Open Trash')+row('emptyTrash','Empty Trash…'),
  Edit:row('spot','Search Files and Apps','⌘K')+row('noteList','Open Note…')+row('newnote','New Note')+(selected&&!selected.deleted?sep+row('rename:'+selected.id,'Rename '+esc(selected.name))+row('trash:'+selected.id,'Move to Trash'):''),
- View:row('full',document.fullscreenElement?'Exit Full Screen':'Toggle Full Screen')+row('show','Show or Restore Desktop')+row('night',preferences.night?'Light Appearance':'Dark Appearance')+row('launch:settings','Change Wallpaper…'),
- Window:row('overview','All Windows','⌘E')+sep+(active?row('mini','Minimize','⌘M')+row('zoom','Zoom')+row('tile:0','Tile Left')+row('tile:1','Tile Right')+sep:'')+ids.filter(i=>win(i)).map(i=>row('launch:'+i,(active===i?'✓  ':'')+apps[i][0])).join('')+row('dir:apps','All Applications…'),
- Help:row('about','Using Cove')+row('launch:finch','Explore the Blood browser')+row('launch:python','Python Lab')+row('changes','What’s New')
+ View:row('full',document.fullscreenElement?'Exit Full Screen':'Toggle Full Screen')+row('show','Show or Restore Desktop')+row('night',preferences.night?'Light Appearance':'Dark Appearance')+row('pref:appearance','Change Wallpaper…'),
+ Window:row('overview','Mission Control','⌘E')+row('desktopMenu','Desktops…')+sep+(active?row('mini','Minimize','⌘M')+row('zoom',frame(active)[6]?'Restore Size':'Zoom')+row('layouts','Move & Resize…')+row('tile:0','Tile Left')+row('tile:1','Tile Right')+sep:'')+ids.filter(i=>win(i)).map(i=>row('launch:'+i,(active===i?'✓  ':'')+apps[i][0])).join('')+row('dir:apps','All Applications…'),
+ Help:row('media:guide','Cove User Guide')+row('about','Using Cove')+row('launch:finch','Explore HTML in Finch')+row('launch:python','Python Lab')+row('changes','What’s New')
  }
  popup(el,menus[k])
 }
@@ -69,38 +69,8 @@ actions.spot=()=>{
  input.onkeydown=e=>{if(e.key==='Enter')open(index);if(e.key.startsWith('Arrow')&&results.length){index=(index+(e.key==='ArrowDown'?1:-1)+results.length)%results.length;render()}}
  render();input.focus()
 }
-function settingsHTML(short=false){
- return '<section class="prefs stay"><strong>Appearance</strong><div class="flex">'+cmd('night:light','Light','class="btn '+(preferences.night?'':'primary')+'"')+cmd('night:dark',sym('moon')+'Dark','class="btn '+(preferences.night?'primary':'')+'"')+'</div><strong>Wallpaper</strong><div class="walls">'+[0,72,170,275].map((n,i)=>cmd('tint:'+n,'','class="wall '+(preferences.tint===n?'sel':'')+'" style="filter:hue-rotate('+n+'deg)" title="'+['Sunset','Iris','Citrus','Lagoon'][i]+'"')).join('')+'</div><label>Brightness<input aria-label="Brightness" data-p="brightness" type="range" min=".5" max="1.2" step=".05" value="'+preferences.brightness+'"></label><label>Dock size<input aria-label="Dock size" data-p="size" type="range" min="32" max="72" value="'+preferences.size+'"></label>'+(short?'':'<label>Desktop widgets<input id="toggleWidgets" type="checkbox" '+(preferences.widgets?'checked':'')+'></label>')+'</section>'
-}
-builders.settings=()=>{content('settings').innerHTML=settingsHTML()}
-function applyPrefs(){
- const root=document.documentElement;root.classList.toggle('dark',preferences.night)
- root.style.setProperty('--bright',preferences.brightness)
- root.style.setProperty('--tint',preferences.tint+'deg')
- geometry();persist();if($('#widgets'))$('#widgets').hidden=!preferences.widgets
-}
-function theme(){
- applyPrefs()
- if(win('settings'))builders.settings()
- if($('.prefs',pop))pop.innerHTML=settingsHTML(true)
-}
-actions.night=k=>{preferences.night=k?k==='dark':!preferences.night;theme()}
-actions.tint=k=>{preferences.tint=+k;theme()}
-document.addEventListener('input',e=>{
- const k=e.target.dataset.p
- if(k){preferences[k]=+e.target.value;applyPrefs();send('files',7)}
-})
-actions.panel=(k,el)=>{
- if(k==='settings')popup(el,settingsHTML(true))
- else{
-   const d=new Date(),year=d.getFullYear(),month=d.getMonth()
-   const start=new Date(year,month,1).getDay(),end=new Date(year,month+1,0).getDate()
-   popup(el,'<div class="calendar"><b>'+d.toLocaleString('en-US',{month:'long',year:'numeric'})+'</b><div>'+[...'SMTWTFS'].map(c=>'<small>'+c+'</small>').join('')+Array.from({length:end+start},(_,i)=>'<span class="'+(i-start+1===d.getDate()?'today':'')+'">'+(i<start?'':i-start+1)+'</span>').join('')+'</div></div>')
- }
-}
 desk.addEventListener('contextmenu',e=>{
  if(e.target !== desk)return
- e.preventDefault();popupAt(e.clientX,e.clientY,row('folder:desktop','New Folder')+row('newnote','New Note')+row('dir:docs','Open Documents')+row('launch:settings','Change Wallpaper…'))
+ e.preventDefault();popupAt(e.clientX,e.clientY,row('folder:desktop','New Folder')+row('newnote','New Note')+row('dir:docs','Open Documents')+row('pref:appearance','Change Wallpaper…'))
 })
-document.addEventListener('change',e=>{if(e.target.id==='toggleWidgets'){preferences.widgets=e.target.checked;applyPrefs()}})
 desktop()

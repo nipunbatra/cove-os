@@ -4,8 +4,9 @@ let day=dateKey(new Date()),resuming=true,clockTab='world',elapsed=0,since=0,def
 function saveWindows(){
  if(resuming||drag)return
  try{
-   const open=ids.filter(win).map(id=>[id,[...frame(id)]]).sort((a,b)=>a[1][1]-b[1][1])
-   sessionStorage.setItem(scope+'.session',JSON.stringify({open,where:locationKey,writer:writers.writer,sheets:writers.sheets,noteID,scriptID}))
+   const open=ids.filter(win).map(id=>[id,[...frame(id)],homeOf(id)]).sort((a,b)=>a[1][1]-b[1][1])
+   const media={viewer:mediaState.viewer.doc?.id,player:mediaState.player.doc?.id}
+   sessionStorage.setItem(scope+'.session',JSON.stringify({open,current,media,where:locationKey,writer:writers.writer,sheets:writers.sheets,noteID,scriptID}))
  }catch{}
 }
 function restoreWindows(){
@@ -15,10 +16,14 @@ function restoreWindows(){
    if(saved?.open){
      locationKey=saved.where||'home'
      writers.writer=saved.writer;writers.sheets=saved.sheets;noteID=saved.noteID;scriptID=saved.scriptID
-     for(const [id,props] of saved.open){
+     for(const [id,props,owner] of saved.open){
        if(!ids.includes(id)||props.length!==12)continue
-       launch(id);frame(id).set(props);count++
+       if(saved.media?.[id]&&['viewer','player'].includes(id)){
+         mediaState[id].first=mediaFor(id).find(d=>d.id===saved.media[id])
+       }
+       launch(id);frame(id).set(props);owners[ids.indexOf(id)]=owner>=0&&owner<spaces?owner:0;count++
      }
+     switchSpace(Math.min(saved.current||0,spaces-1),'',-1,false)
      send('files',7)
    }
  }catch(e){console.warn('Could not restore window positions',e.message)}
@@ -54,7 +59,7 @@ function updateTime(){
  for(const b of $$('[data-zone]'))b.textContent=now.toLocaleTimeString('en-GB',{timeZone:b.dataset.zone})
  if(deferred&&Date.now()>=deferred){
    deferred=0
-   toast('Timer finished')
+   alertUser('clock','Timer finished','Your countdown reached zero.')
    if(win('clock')&&clockTab==='timer')builders.clock()
  }
  if($('#counter')){
@@ -125,4 +130,3 @@ actions.sleep=()=>{
  const tick=()=>{if(dialog.open&&dialog.classList.contains('sleep')){$('span',dialog).textContent=new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});setTimeout(tick,1000)}}
  tick()
 }
-actions.changes=()=>dialogBox('<div class="about">'+art('cove')+'<h2>Cove OS 1.0</h2><p>Open Writer and Sheets to create documents. Select a file and press Space to preview it. Drag windows to either edge to tile them.</p><p>Run Python in Terminal or open Python Lab to plot a series. Use the grid in the Dock to find every app.</p>'+cmd('quitDialog','Done','class="btn primary"')+'</div>')

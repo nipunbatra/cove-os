@@ -2,6 +2,31 @@
 
 The [live desktop](https://nipunbatra.github.io/cove-os/) follows the main branch. Version numbers identify releases that can be reproduced from a Git tag.
 
+## 1.2.0 · Desktops, web browsing and window layouts
+
+This release includes both the 1.1 and 1.2 milestones. Try opening **Browser** and **Preview**, then hover over Preview’s green button and choose Browser under **Place on the right**.
+
+### 1.1 · Media and notifications
+
+- Open pictures and PDFs in **Preview**. Rotate, zoom, fit a page, jump to a page number or use a photo as wallpaper. Press Space in Files to preview a selected item.
+- Play local video and audio in **Player**. Adjust the playback speed, repeat a track or move through the playlist. Try the included silent film *Tides* and the three-page *Welcome* guide.
+- Import originals into the local media library and include them in portable file backups. Older Cove archives still open. The app can store binary data in WebKit even when the storage engine rejects file objects.
+- Click the date and time for **Notification Center**. Review file imports, calendar events, reminders and timers. Turn on Do Not Disturb in Control Center to silence banners while Cove is open.
+
+### 1.2 · Multitasking and personalization
+
+- Use **Mission Control** to create up to eight desktops. Drag live previews between them or drop a window on the plus button to give it a new desktop. Removing a desktop keeps its windows.
+- Snap windows to halves and corners with previews. Hover over or right-click the green button for eight layouts and one-step pairing with another open app. Drag a tiled window away to restore its size. The Blood window manager adjusts layouts when the available space changes.
+- Drag apps to reorder the Dock. Right-click to pin or unpin. Customize magnification, hiding, size and desktop widgets in Settings.
+- Choose a wallpaper per desktop, use seven accent colors and switch between Light, Dark and Auto. Updated menus, shadows, traffic lights, sidebars and Control Center bring the two editions closer together.
+
+### Browser and Finch
+
+- Use the **compass** in the Dock for Browser. Open HTTPS addresses, keep multiple tabs, search, revisit history and save bookmarks. Use the sidebar to remove entries or clear history.
+- Browser on the web offers Wikipedia results in Cove and a DuckDuckGo search link. Sites control whether they can appear inside another page. **Open in new tab** opens the original address in the host browser.
+- Browser on macOS loads sites in independent WebKit views without the desktop’s native file bridge. It follows links, updates the page title and location, and uses DuckDuckGo for searches.
+- **Finch HTML** still renders the included examples and local HTML with Blood. Web addresses now open in Browser, fixing the stale sample page after failed remote requests.
+
 ## 1.0.0 · First public desktop
 
 - Open 13 apps from the Dock, Launchpad or search. Move windows, snap them to the edges, minimize them and switch between live previews.

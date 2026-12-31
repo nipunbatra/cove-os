@@ -76,10 +76,10 @@ const rgb=n=>n===16777216?'transparent':'#'+n.toString(16).padStart(6,'0')
 builders.finch=()=>{
  const c=content('finch')
  c.innerHTML='<div class="viewport"><div id="pages"></div></div><textarea id="markup" aria-label="HTML and CSS source" spellcheck="false" hidden></textarea><div id="inspector"></div>'
- toolbar('finch',tool('finchBack','left','Previous')+tool('finchHome','home','Home')+'<input id="pageURL" aria-label="Finch URL" spellcheck="false">'+tool('code','code','Edit HTML and CSS')+tool('box','grid','Outline boxes')+tool('savePage','folder','Save page to Files'))
+ toolbar('finch',tool('finchBack','left','Previous')+tool('finchHome','home','Home')+tool('launch:browser','globe','Open Browser')+'<input id="pageURL" aria-label="Finch URL" spellcheck="false">'+tool('code','code','Edit HTML and CSS')+tool('box','grid','Outline boxes')+tool('savePage','folder','Save page to Files'))
  title('finch','')
  const source=$('#markup'),host=$('#pages'),address=$('#pageURL'),view=$('.viewport',c),status=$('#inspector')
- let outline=false,stack=[],scene,redraw,now,net=null
+ let outline=false,stack=[],scene,redraw,now
  const probe=document.createElement('canvas').getContext('2d')
  const render=finchEngine(bytes(DATA.finch),(word,size,f)=>{probe.font=fonts(size,f);return probe.measureText(word).width})
  function paint(){
@@ -122,35 +122,18 @@ builders.finch=()=>{
  host.onpointermove=e=>host.style.cursor=at(e)?'pointer':'default'
  host.onclick=e=>{const href=at(e);if(href)go(href)}
  setPage=(text,name,keep=true)=>{
-   net?.abort()
    if(now&&keep){stack.push({text:source.value,name:now});if(stack.length>30)stack.shift()}
    now=address.value=name;source.value=text;source.scrollTop=0;view.scrollTop=0;paint()
    $('[data-do=finchBack]').disabled=!stack.length
  }
- async function go(url){
+ function go(url){
    if(url==='finch://field'||url==='finch://methods')return setPage(DATA[url.slice(8)],url)
    if(url.startsWith('#')){
      const n=scene.labels.findIndex(l=>l.ident===url.slice(1))
      const p=scene.paint.find(p=>p.node===n);if(p)view.scrollTop=p.y;return
    }
-   try{
-     const target=/^https?:/.test(now)?new URL(url,now):new URL(url.includes('://')?url:'https://'+url)
-     if(target.protocol!=='https:'||target.username||target.password)throw Error()
-     net?.abort();net=new AbortController()
-     status.textContent='Loading readable HTML…'
-     const res=await fetch(target.href,{credentials:'omit',referrerPolicy:'no-referrer',signal:net.signal})
-     if(!res.ok||+res.headers.get('content-length')>500000)throw Error()
-     const reader=res.body.getReader(),utf8=new TextDecoder()
-     let n=0,html=''
-     for(;;){
-       const {value,done}=await reader.read()
-       if(done)break
-       n+=value.byteLength
-       if(n>500000){await reader.cancel();throw Error()}
-       html+=utf8.decode(value,{stream:true})
-     }
-     setPage(html+utf8.decode(),res.url)
-   }catch(err){if(err.name!=='AbortError'){address.value=now;status.textContent='Site unavailable to this web app. Try the standalone Finch app or open a local HTML file.'}}
+   address.value=now
+   openInBrowser(url)
  }
  address.onkeydown=e=>{if(e.key==='Enter')go(address.value)}
  actions.finchBack=()=>{const prev=stack.pop();if(prev)setPage(prev.text,prev.name,false)}
@@ -162,6 +145,6 @@ builders.finch=()=>{
  obs.observe(view)
  let timeout
  source.oninput=()=>{clearTimeout(timeout);timeout=setTimeout(paint,140)}
- browserCleanup=()=>{obs.disconnect();net?.abort();clearTimeout(timeout);cancelAnimationFrame(redraw)}
+ browserCleanup=()=>{obs.disconnect();clearTimeout(timeout);cancelAnimationFrame(redraw)}
  setPage(DATA.field,'finch://field')
 }

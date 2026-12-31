@@ -49,6 +49,7 @@ actions.script=id=>{
  if(win('python')){launch('python');builders.python()}else launch('python')
 }
 function asText(d){
+ if(binary(d))return '['+labelFor(d)+']'
  if(d.type==='sheets')return csvText(d)
  if(d.type==='writer'){
    const holder=document.createElement('div')

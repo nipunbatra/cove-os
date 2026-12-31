@@ -20,6 +20,10 @@ py = py.replace('export default _createMicroPythonModule;', '')
 py = py.replace('export async function loadMicroPython', 'async function loadMicroPython')
 py = py.replace('import.meta.url', 'self.location.href') + '\n' + text('src/runner.js')
 data = {
+    'photos': {n: b64('images/' + n + '.webp') for n in ('valley','pacific','summit')},
+    'guide': b64('examples/Welcome.pdf'),
+    'tides': b64('examples/Tides.mp4'),
+    'pdfjs': [b64('vendor/pdfjs/' + name + '.min.mjs.gz') for name in ('pdf.worker', 'pdf')],
     'core': b64('src/cove.wasm'),
     'finch': b64('vendor/finch/src/finch.wasm'),
     'field': text('vendor/finch/examples/field.html'),
@@ -29,9 +33,9 @@ data = {
 }
 libraries = ['vendor/finch/src/engine.js', 'src/icons.js', 'src/desktop.js', 'src/apps.js',
              'src/files.js','src/office.js', 'src/sheets.js', 'src/python.js', 'src/terminal.js',
-             'src/personal.js', 'src/menus.js']
+             'src/personal.js', 'src/media.js', 'src/spaces.js','src/tiling.js','src/browser.js', 'src/appearance.js', 'src/menus.js']
 js = 'const DATA=' + json.dumps(data, ensure_ascii=True) + ';\n' + '\n;\n'.join(map(text, libraries))
-css = '\n'.join(map(text, ['src/shell.css', 'src/apps.css','src/office.css','src/personal.css'])).replace('@@WALL@@', b64('images/coast.svg'))
+css = '\n'.join(map(text, ['src/shell.css', 'src/apps.css','src/office.css','src/personal.css','src/media.css','src/sequoia.css','src/browser.css'])).replace('@@WALL@@', b64('images/coast.svg'))
 page = text('src/shell.html').replace('@@ICON@@', b64('images/icon.svg')).replace('@@CSS@@', css).replace('@@CODE@@', js.replace('</script', '<\\/script'))
-notices = '\n'.join(text('mac/' + name) for name in ('LICENSE', 'MicroPython.txt', 'THIRD-PARTY-NOTICES.md', 'UNICODE-LICENSE.txt'))
+notices = '\n'.join(text('mac/' + name) for name in ('LICENSE', 'PDFjs-LICENSE.txt', 'CREDITS.md', 'MicroPython.txt', 'THIRD-PARTY-NOTICES.md', 'UNICODE-LICENSE.txt'))
 Path('Cove.html').write_text(page + '\n<!-- Third-party notices\n' + notices.replace('--','- -') + '\n-->', encoding='utf-8')
