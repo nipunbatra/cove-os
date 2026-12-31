@@ -1,0 +1,94 @@
+// Exercise the actual shipped Wasm using the same frame ABI as desktop.js.
+const assert = require('node:assert/strict')
+const fs = require('node:fs')
+const path = require('node:path')
+const bytes = fs.readFileSync(path.join(__dirname, '../src/cove.wasm'))
+const core = new WebAssembly.Instance(new WebAssembly.Module(bytes)).exports
+core.__wasm_call_ctors()
+const size = 12
+const ptr = core.blood_alloc(8 * size * 4, 16)
+const homesPtr = core.blood_alloc(8 * 4, 16)
+const frames = new Int32Array(core.memory.buffer, ptr, 8 * size)
+const homes = new Int32Array(core.memory.buffer, homesPtr, 8)
+const frame = id => frames.subarray(id * size, (id + 1) * size)
+const rect = id => [...frame(id).slice(2, 6)]
+const event = (id, op, w, h, a=0, b=0) => core.window_event(ptr, frames.length, id, op, a, b, w, h)
+const space = (to, move=-1, remove=-1) => core.workspace(ptr, frames.length, homesPtr, homes.length, to, move, remove)
+function checkBounds(id, w, h) {
+  const [x, y, width, height] = rect(id)
+  assert(x >= 0 && y >= 0 && width > 0 && height > 0)
+  assert(x + width <= w && y + height <= h, JSON.stringify({id, w, h, rect: rect(id)}))
+}
+
+let layouts = 0, pairs = 0
+for (const [w,h] of [[320,480],[390,730],[744,504],[769,701],[1001,657],[1280,800],[1440,830],[2049,1201]]) {
+  for (const min of [260,334,385]) {
+    for (let tile=0; tile<8; tile++) {
+      frames.fill(0)
+      frame(0).set([0,0,37,49,495,337,0,0,0,0,0,min])
+      assert.equal(event(0,0,w,h),0)
+      const original = rect(0)
+      event(0,6,w,h,tile)
+      checkBounds(0,w,h)
+      const tiled = rect(0)
+      event(0,9,w,h)
+      assert.deepEqual(rect(0), [0,0,w,h])
+      event(0,9,w,h)
+      assert.deepEqual(rect(0),tiled)
+      event(0,3,w,h)
+      assert.deepEqual(rect(0),original)
+      event(0,3,w,h)
+      event(0,7,h,w)
+      assert.deepEqual(rect(0),[0,0,h,w])
+      event(0,3,h,w)
+      checkBounds(0,h,w)
+      event(0,5,w,h,-1,10000)
+      assert.deepEqual(rect(0).slice(2),[Math.min(min,w),h])
+      event(0,4,w,h,2*w,-300)
+      checkBounds(0,w,h)
+      layouts++
+    }
+  }
+  for (const ratio of [-10,0,200,400,500,777,999,1100]) {
+    frames.fill(0)
+    for (let i=0; i<4; i++) {
+      frame(i)[11] = [360,330,280,345][i]
+      event(i,0,w,h)
+      event(i,6,w,h,i+4)
+    }
+    const seam = core.split(ptr,frames.length,w,ratio)
+    if (w<709) assert.equal(seam,0)
+    else {
+      assert(seam >= 362 && seam <= w-347)
+      assert.equal(rect(0)[2]+4,rect(1)[0])
+      assert.equal(rect(0)[2],rect(2)[2])
+      assert.equal(rect(1)[2],rect(3)[2])
+      assert.equal(rect(1)[2]+rect(1)[0],w)
+    }
+    for(let i=0;i<4;i++) checkBounds(i,w,h)
+    pairs++
+  }
+}
+
+frames.fill(0)
+for(let i=0;i<homes.length;i++){
+  homes[i]=i
+  event(i,0,1200,800)
+}
+for(let i=0;i<homes.length;i++){
+  assert.equal(space(i),i)
+  for(let j=0;j<homes.length;j++) assert.equal(frame(j)[0],i===j?1:5)
+}
+assert.equal(space(8),-1)
+assert.equal(space(0,7),7)
+assert.equal(event(7,1,1200,800),0)
+assert.equal(space(6),6)
+assert.equal(frame(7)[0],6)
+assert.equal(space(0,-1,6),6)
+assert.equal(frame(7)[0],2)
+assert.equal(event(6,8,1200,800),-1)
+assert.equal(event(6,8,1200,800),6)
+assert.equal(event(6,2,1200,800),0)
+assert.equal(event(8,0,1200,800),-1)
+assert.equal(event(0,3,0,800),-1)
+console.log('Cove Wasm passed',layouts,'window cases,',pairs,'divider cases and all eight desktops')

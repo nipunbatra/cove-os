@@ -1,0 +1,6 @@
+Package {
+    name: "garnet"
+    version: "1.0.0"
+    ffi: Ffi { symbols: ["scan", "locate", "diagnose"] }
+    deps: [Dep { name: "syntax", source: .Blood }]
+}

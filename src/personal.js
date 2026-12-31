@@ -6,7 +6,7 @@ function saveWindows(){
  try{
    const open=ids.filter(win).map(id=>[id,[...frame(id)],homeOf(id)]).sort((a,b)=>a[1][1]-b[1][1])
    const media={viewer:mediaState.viewer.doc?.id,player:mediaState.player.doc?.id}
-   sessionStorage.setItem(scope+'.session',JSON.stringify({open,current,media,where:locationKey,writer:writers.writer,sheets:writers.sheets,noteID,scriptID}))
+   sessionStorage.setItem(scope+'.session',JSON.stringify({open,current,media,pinnedWindows:[...floating],where:locationKey,writer:writers.writer,sheets:writers.sheets,noteID,scriptID}))
  }catch{}
 }
 function restoreWindows(){
@@ -23,6 +23,7 @@ function restoreWindows(){
        }
        launch(id);frame(id).set(props);owners[ids.indexOf(id)]=owner>=0&&owner<spaces?owner:0;count++
      }
+     for(const id of saved.pinnedWindows||[])if(ids.includes(id)&&win(id))floating.add(id)
      switchSpace(Math.min(saved.current||0,spaces-1),'',-1,false)
      send('files',7)
    }

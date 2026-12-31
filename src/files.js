@@ -4,15 +4,15 @@ const folderKey=d=>'f'+d.id
 const lookup=id=>docs.find(d=>d.id===Number(id))
 const inFolder=d=>d.parent||'docs'
 const directory=k=>folderNames[k]||lookup(k.slice(1))?.name||'Documents'
-const fileIcon=d=>({image:'viewer',pdf:'viewer',video:'player',audio:'player',csv:'sheets',png:'paint',html:'finch',writer:'writer',sheets:'sheets',py:'python',folder:'folder'})[d.type]||'doc'
-const labelFor=d=>({image:'Image',pdf:'PDF document',video:'Movie',audio:'Audio',csv:'CSV table',png:'Drawing',html:'Web page',writer:'Document',sheets:'Spreadsheet',py:'Python script',folder:'Folder'})[d.type]||'Text'
+const fileIcon=d=>d.type==='txt'&&codeMode(d)!=null?'code':({image:'viewer',pdf:'viewer',video:'player',audio:'player',csv:'sheets',png:'paint',html:'finch',writer:'writer',sheets:'sheets',py:'python',folder:'folder'})[d.type]||'doc'
+const labelFor=d=>d.type==='txt'&&codeMode(d)!=null?codeLabel(d):({image:'Image',pdf:'PDF document',video:'Movie',audio:'Audio',csv:'CSV table',png:'Drawing',html:'Web page',writer:'Document',sheets:'Spreadsheet',py:'Python script',folder:'Folder'})[d.type]||'Text'
 const live=d=>d&&!d.deleted
 const validFolder=k=>['docs','pictures','desktop','downloads'].includes(k)||(k.startsWith('f')&&live(lookup(k.slice(1)))&&lookup(k.slice(1)).type==='folder')
 const destination=()=>validFolder(locationKey)?locationKey:'docs'
 function changeFolder(key,record=true){
  if(!Object.hasOwn(folderNames,key)&&!validFolder(key))key='home'
  if(record&&locationKey!==key){trail.push(locationKey);future=[]}
- locationKey=key;selected=null
+ locationKey=key;selected=null;picked.clear();anchorFile=null;finding=false;fileQuery=''
  launch('files');drawFiles()
 }
 actions.dir=k=>changeFolder(k)
@@ -50,8 +50,9 @@ function bindDrop(el,k){
  el.ondrop=e=>{
    el.classList.remove('dragTarget')
    e.preventDefault();e.stopPropagation()
-   if(e.dataTransfer.files.length){if(k!=='trash')importOne(e.dataTransfer.files[0],k);return}
+   if(e.dataTransfer.files.length){if(validFolder(k))importFiles(e.dataTransfer.files,k);return}
    const d=lookup(e.dataTransfer.getData('text/x-cove'))
+   if(d&&picked.has(d.id)&&picked.size>1)return k==='trash'?actions.batch('trash'):transfer(selectedDocs(),k,true)
    if(d)k==='trash'?actions.trash(d.id):relocate(d,k)
  }
 }
@@ -69,23 +70,28 @@ function refreshDesktop(){
  bindDrop($('[data-dock=trash]'),'trash')
 }
 function drawFiles(){
+ queueMicrotask(refreshViews)
  refreshDesktop()
  for(const app of ['viewer','player'])mediaList(app)
  if(!win('files'))return
  if(!Object.hasOwn(folderNames,locationKey)&&!validFolder(locationKey))locationKey='home'
  const k=locationKey,rows=[]
- if(k==='home')for(const key of ['desktop','docs','downloads','pictures'])rows.push(['dir:'+key,'folder',directory(key),'Folder'])
+ if(k==='home'&&!fileQuery)for(const key of ['desktop','docs','downloads','pictures'])rows.push(['dir:'+key,'folder',directory(key),'Folder'])
  if(k==='apps')for(const id of ids)rows.push(['launch:'+id,id,apps[id][0],'Application'])
- const found=docs.filter(d=>k==='trash'?d.deleted:live(d)&&((k==='home'||k==='recent')?d.type!=='folder':inFolder(d)===k)).sort((a,b)=>b.time-a.time)
- for(const d of (k==='home'?found.slice(0,6):found))rows.push(['document:'+d.id,fileIcon(d),d.name,labelFor(d),d.id])
+ const found=docs.filter(d=>d.name.toLowerCase().includes(fileQuery.toLowerCase())).filter(d=>k==='trash'?d.deleted:live(d)&&((k==='home'||k==='recent')?d.type!=='folder':inFolder(d)===k)).sort(compareFiles)
+ for(const d of (k==='home'&&!fileQuery?found.slice(0,6):found))rows.push(['document:'+d.id,fileIcon(d),d.name,labelFor(d),d.id])
  const where=directory(k)
- if(k==='home')rows.push(['media:guide','viewer','Welcome.pdf','PDF document'],['media:tides','player','Tides.mp4','Movie'])
+ if(k==='home'&&!fileQuery)rows.push(['media:guide','viewer','Welcome.pdf','PDF document'],['media:tides','player','Tides.mp4','Movie'])
  title('files',where)
- toolbar('files',tool('goBack','left','Previous folder')+tool('goNext','right','Next folder')+'<b class="ell">'+esc(where)+'</b><span class="spacer"></span>'+tool('addMenu','plus','Create')+tool('import','download','Import file')+tool('layout',listMode?'grid':'list','Switch view')+tool('spot','search','Search'))
+ toolbar('files',tool('goBack','left','Previous folder')+tool('goNext','right','Next folder')+'<b class="ell">'+esc(where)+'</b><span class="spacer"></span>'+tool('addMenu','plus','Create')+tool('import','download','Import file')+tool('layout',listMode?'grid':'list','Switch view')+tool('sortMenu','sort','Sort and actions')+tool('filterFiles','search','Filter by name'))
  const side=Object.keys(folderNames).map((key,i)=>cmd('dir:'+key,sym(['home','clock','grid','desk','file','download','image','trash'][i])+folderNames[key],'data-dir="'+key+'" class="'+(key===k?'chosen':'')+'"')).join('')
- const item=([action,id,name,type,n])=>'<button data-open="'+action+'" data-doc="'+(n||'')+'" class="item '+(n&&selected?.id===n?'picked':'')+'" '+(n?'draggable="true"':'')+' title="'+esc(name)+'">'+art(id)+'<span>'+esc(name)+'</span><small>'+type+'</small></button>'
- const head=k==='home'&&!listMode
- content('files').innerHTML='<aside><small>Favorites</small>'+side+'</aside><div class="filesBody"><div class="grid '+(listMode?'listing':'')+'">'+(head?'<strong>Folders</strong>':'')+(rows.map((v,i)=>(head&&i===4?'<strong>Recent documents</strong>':'')+item(v)).join('')||'<p>Nothing here yet</p>')+'</div><div class="fileStatus">'+rows.length+' items<span class="spacer"></span><span id="fileButtons">'+(k==='trash'&&rows.length?cmd('emptyTrash','Empty Trash…'):'<span class="hint">Double-click to open</span>')+'</span></div></div>'
+ const item=([action,id,name,type,n])=>'<button data-open="'+action+'" data-doc="'+(n||'')+'" class="item '+(n&&selected?.id===n?'picked':'')+'" '+(n?'draggable="true"':'')+' title="'+esc(name)+'">'+art(id)+'<span>'+esc(name)+'</span><small>'+type+(n?' · '+esc(new Date(lookup(n).time).toLocaleDateString()):'')+'</small></button>'
+ const head=k==='home'&&!listMode&&!fileQuery
+ content('files').innerHTML='<aside><small>Favorites</small>'+side+favoriteFolders()+'</aside><div class="filesBody">'+filePath(k)+'<div class="grid '+(listMode?'listing':'')+'">'+(head?'<strong>Folders</strong>':'')+(rows.map((v,i)=>(head&&i===4?'<strong>Recent documents</strong>':'')+item(v)).join('')||'<p>Nothing here yet</p>')+'</div><div class="fileStatus">'+rows.length+' items<span class="spacer"></span><span id="fileButtons">'+(k==='trash'&&rows.length?cmd('emptyTrash','Empty Trash…'):'<span class="hint">Double-click to open</span>')+'</span></div></div>'
+ wirePath()
+ const rendered=new Set(fileTiles().map(el=>+el.dataset.doc))
+ for(const id of picked)if(!rendered.has(id))picked.delete(id)
+ if(picked.size)markFiles()
  const tools=$('.tools',win('files'))
  $('[data-do=goBack]',tools).disabled=!trail.length;$('[data-do=goNext]',tools).disabled=!future.length
  for(const b of $$('aside [data-dir]'))if(validFolder(b.dataset.dir)||b.dataset.dir==='trash')bindDrop(b,b.dataset.dir)
@@ -97,12 +103,8 @@ function drawFiles(){
    if(d?.type==='folder')bindDrop(el,folderKey(d))
    if(el.dataset.open.startsWith('dir:'))bindDrop(el,el.dataset.open.slice(4))
    el.ondragstart=e=>{if(d)e.dataTransfer.setData('text/x-cove',d.id)}
-   const choose=()=>{
-     $$('.item',body).forEach(e=>e.classList.toggle('picked',e===el))
-     selected=d||null
-     $('#fileButtons').innerHTML=d?(d.deleted?cmd('restore:'+d.id,'Restore'):cmd('document:'+d.id,'Open')+cmd('rename:'+d.id,'Rename')+cmd('options:'+d.id,'More…')+cmd('trash:'+d.id,'Trash')):cmd(el.dataset.open,'Open')
-   }
-   el.onclick=()=>{el.focus({preventScroll:true});choose();if(matchMedia('(pointer:coarse)').matches)dispatch(el.dataset.open)}
+   const choose=e=>chooseFiles(el,d,e)
+   el.onclick=e=>{el.focus({preventScroll:true});choose(e);if(matchMedia('(pointer:coarse)').matches&&!e.metaKey&&!e.ctrlKey)dispatch(el.dataset.open)}
    el.ondblclick=()=>dispatch(el.dataset.open)
    el.onkeydown=e=>{
      if(e.key==='Enter'){e.preventDefault();dispatch(el.dataset.open)}
@@ -110,14 +112,14 @@ function drawFiles(){
      if(e.key===' '&&live(d)&&d.type!=='folder'){e.preventDefault();choose();previewFile(d)}
      if(e.key==='Backspace'&&e.metaKey&&live(d)){e.preventDefault();actions.trash(d.id)}
    }
-   el.oncontextmenu=e=>{e.preventDefault();choose();if(d)menuFor(d,e.clientX,e.clientY);else popupAt(e.clientX,e.clientY,row(el.dataset.open,'Open'))}
+   el.oncontextmenu=e=>{e.preventDefault();if(d&&picked.has(d.id)&&picked.size>1)return popupAt(e.clientX,e.clientY,multiMenu());choose();if(d)menuFor(d,e.clientX,e.clientY);else popupAt(e.clientX,e.clientY,row(el.dataset.open,'Open'))}
  }
 }
-const newActions=()=>row('folder','New Folder…')+sep+row('newOffice:writer','New Document')+row('newOffice:sheets','New Spreadsheet')+row('newnote','New Note')+row('newScript','New Python Script')+sep+row('import','Import File…')
+const newActions=()=>(fileClipboard&&validFolder(locationKey)?row('pasteFiles','Paste','⌘V')+sep:'')+row('codeHere:'+destination(),'Open Folder in Code')+row('shellHere:'+destination(),'Open in Terminal')+sep+row('folder','New Folder…')+sep+row('newOffice:writer','New Document')+row('newOffice:sheets','New Spreadsheet')+row('newnote','New Note')+row('newScript','New Python Script')+sep+row('import','Import File…')
 actions.addMenu=(_,b)=>popup(b,newActions())
 function menuFor(d,x,y){
  const k=d.id,isDir=d.type==='folder'
- popupAt(x,y,d.deleted?row('restore:'+k,'Restore'):row('document:'+k,'Open')+(isDir?'':row('preview:'+k,'Quick Look','Space'))+(d.type==='csv'?row('toSheet:'+k,'Open in Sheets'):d.type==='txt'?row('writeCopy:'+k,'Copy to Writer'):'')+sep+row('rename:'+k,'Rename…')+row('move:'+k,'Move to…')+(isDir?'':row('duplicate:'+k,'Duplicate')+row('export:'+k,'Export…'))+sep+row('trash:'+k,'Move to Trash'))
+ popupAt(x,y,d.deleted?row('restore:'+k,'Restore'):row('document:'+k,'Open')+(isDir?'':row('preview:'+k,'Quick Look','Space'))+(d.type==='csv'?row('toSheet:'+k,'Open in Sheets'):d.type==='txt'?row('writeCopy:'+k,'Copy to Writer'):'')+sep+fileTools(d)+sep+row('rename:'+k,'Rename…')+row('move:'+k,'Move to…')+(isDir?'':row('duplicate:'+k,'Duplicate')+row('export:'+k,'Export…'))+sep+row('trash:'+k,'Move to Trash'))
 }
 actions.options=(id,b)=>{const r=b.getBoundingClientRect();menuFor(lookup(id),r.x,r.bottom)}
 actions.folder=key=>ask('New folder','Untitled folder',name=>{
@@ -129,8 +131,9 @@ desk.addEventListener('drop',e=>{
  if(e.target!==desk)return
  e.preventDefault()
  const d=lookup(e.dataTransfer.getData('text/x-cove'))
- if(d)relocate(d,'desktop')
- else if(e.dataTransfer.files.length)importOne(e.dataTransfer.files[0],'desktop')
+ if(d&&picked.has(d.id)&&picked.size>1)transfer(selectedDocs(),'desktop',true)
+ else if(d)relocate(d,'desktop')
+ else if(e.dataTransfer.files.length)importFiles(e.dataTransfer.files,'desktop')
 })
 actions.move=id=>{
  const d=lookup(id)
@@ -154,6 +157,7 @@ actions.document=id=>{
  if(binary(d))return showMedia(d)
  if(d.type==='folder')return changeFolder(folderKey(d))
  if(d.type==='writer'||d.type==='sheets')return openOffice(id)
+ if(d.type==='txt'&&codeMode(d)!=null)return openCode(d)
  if(d.type==='py')return actions.script(id)
  if(d.type==='csv')return actions.toSheet(id)
  if(d.type==='html')return showFinch(d.text,d.name)
@@ -200,8 +204,19 @@ actions.rename=id=>{
  })
 }
 actions.import=()=>$('#import').click()
-$('#import').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)importOne(f,destination())}
-async function importOne(f,folder){
+$('#import').onchange=async e=>{
+ const files=[...e.target.files],folder=destination()
+ e.target.value=''
+ return importFiles(files,folder)
+}
+async function importFiles(files,folder,edit=false){
+ // Copy the drag data before awaiting IO. It expires on return from drop.
+ for(const f of [...files]){
+   try{await importOne(f,folder,edit)}
+   catch{toast('Could not import '+f.name)}
+ }
+}
+async function importOne(f,folder,edit=false){
  if(kind(f)){
    const d=await importMedia(f,folder)
    if(d)showMedia(d)
@@ -214,8 +229,9 @@ async function importOne(f,folder){
  if(f.size>400000)return toast('Choose a file smaller than 400 KB.')
  const text=await f.text()
  if(text.includes('\0'))return toast('Choose a UTF-8 text file.')
- const d=addFile(f.name,text,/\.[ct]sv$/i.test(f.name)?'csv':/\.html?$/i.test(f.name)?'html':/\.py$/i.test(f.name)?'py':'txt',folder)
- actions.document(d.id)
+ const d=addFile(f.name,text,sourceType(f.name),folder)
+ if(edit)openCode(d)
+ else actions.document(d.id)
 }
 function download(name,data,png=false){
  name=name.replace(/[\/\\:\0]/g,'-')
@@ -238,6 +254,9 @@ actions.exportActive=()=>{
  if(active==='notes')return actions.export(noteID)
  if(active==='python')return actions.export(scriptID)
  if(writers[active])return actions.export(writers[active])
+ if(active==='stickies'&&sticky)return actions.export(sticky.id)
+ if(active==='contacts'&&person())return actions.vcard()
+ if(active==='code')return ide.save()
  if(active==='files')return actions.export(selected?.id)
  toast('To export a document, select it in Files.')
 }
@@ -266,6 +285,7 @@ async function importArchive(text){
    for(const d of archive.items){
      if(!Number.isSafeInteger(d.id)||map.has(d.id)||typeof d.name!=='string'||typeof d.text!=='string'||!['txt','py','html','writer','folder','png','sheets','csv',...mediaTypes].includes(d.type))throw Error()
      const entry={id:++serial,type:d.type,name:d.name.slice(0,180),text:d.text,time:Date.now(),parent:folderKey(root)}
+     if(d.type==='txt'&&Object.hasOwn(papers,d.sticky))entry.sticky=d.sticky
      if(d.type==='png'&&!/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(d.text))throw Error()
      if(d.type==='writer')entry.text=cleanDocument(d.text)
      if(d.type==='sheets'){
@@ -292,7 +312,8 @@ async function importArchive(text){
    for(const d of items.filter(binary)){
      const m=/^data:([\w+./-]*);base64,/.exec(d.text)
      if(!m||!(/^(application\/pdf|image\/|audio\/|video\/)/.test(m[1])||!m[1]))throw Error()
-     d.text=await putBlob(new Blob([bytes(d.text.slice(m[0].length))],{type:m[1]}))
+     const originalFile=new Blob([bytes(d.text.slice(m[0].length))],{type:m[1]})
+     d.text=await putBlob(originalFile);d.size=originalFile.size
      inserted.push(d.text)
    }
    const original=docs

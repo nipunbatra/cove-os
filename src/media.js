@@ -74,12 +74,13 @@ async function importMedia(file,folder){
  if(!file.size||file.size>256*1024*1024)return toast('Choose a non-empty file up to 256 MiB.')
  const key=await putBlob(file)
  const d=addFile(file.name,key,type,folder)
+ d.size=file.size;persist()
  if(!tempFiles.has(key))alertUser(fileIcon(d),'Added to '+directory(inFolder(d)),d.name,'document:'+d.id)
  return d
 }
 actions.chooseMedia=app=>{
  const input=$('#mediaImport')
- input.accept=app==='player'?'audio/*,video/*':app==='wall'?'image/*':'image/*,application/pdf'
+ input.accept=app==='player'?'audio/*,video/*':['wall','photos'].includes(app)?'image/*':'image/*,application/pdf'
  input.dataset.for=app
  input.click()
 }
@@ -92,6 +93,7 @@ $('#mediaImport').onchange=async e=>{
    if(d)imported.push(d)
  }
  if(!imported.length)return
+ if(app==='photos'&&photoView&&imported[0].type==='image')return photoView.imported(imported[0])
  if(app==='wall'&&imported[0].type==='image')return setPhoto(imported[0])
  showMedia(imported[0])
 }

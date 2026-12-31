@@ -1,0 +1,121 @@
+[data-app=files] .filePath{display:flex;align-items:center;gap:4px;border-bottom:1px solid var(--line);flex:none;padding:3px 15px;min-height:34px;background:var(--bar);font-size:12px}
+.filePath button{color:var(--muted);padding:3px 5px;border-radius:6px}
+.filePath button:hover{color:var(--fg);background:var(--wash)}
+.filePath>.sym{width:12px;height:12px;color:var(--muted)}
+.filePath button:only-of-type,.filePath button:last-of-type{color:var(--accent)}
+.filePath .tool{width:25px;height:24px}
+.filePath .tool .sym{width:16px}
+#filterFiles{background:var(--wash);padding:3px 9px;border-radius:6px;width:min(250px,75%)}
+#filterFiles:focus{outline:2px solid var(--accent)}
+.fileInfo{overflow-wrap:anywhere;padding:12px}
+.fileInfo .art{width:64px;height:auto}
+#win-files .favoritesLabel{margin-top:14px}
+#win-files aside .sym{flex:none}
+#fileButtons b{font-weight:500}
+#win-files .grid{padding-top:15px}
+@container(max-width:545px){
+ [data-app=files] .tools{gap:0}
+ [data-app=files] .tools .tool{width:23px}
+ [data-app=files] .tools b{font-size:12px}
+ .fileStatus{padding:0 9px}
+ .fileStatus button{margin-left:6px}
+ [data-app=files] .filePath{padding-inline:6px}
+}
+@container(max-width:420px){
+ #win-files .tools [data-do=goNext]{display:none}
+ #win-files .tools .tool{width:22px}
+ #win-files .fileStatus{font-size:0}
+ #win-files .fileStatus button,.fileStatus .hint,#fileButtons b{font-size:11px}
+ .fileStatus .spacer{display:none}
+ #win-files .item small{max-width:46%;text-align:right;line-height:1.25}
+}
+@media(max-width:690px){#dock [data-dock=paint],#dock [data-dock=calc]{display:none}}
+#splitter{position:absolute;inset-block:0;width:8px;transform:translateX(-50%);z-index:300000;cursor:col-resize;touch-action:none}
+#splitter:after{content:"";position:absolute;top:calc(50% - 24px);left:1px;width:6px;height:48px;background:var(--menu);box-shadow:0 0 0 .7px #0004,0 2px 5px #0004;border-radius:8px}
+#splitter:hover:after,#splitter:focus-visible:after,.sizingPair #splitter:after{background:var(--accent);box-shadow:0 0 0 1px white}
+#desk.overview #splitter{display:none}
+.sizingPair iframe{pointer-events:none}
+.onTop .lights:after{content:"";display:block;position:absolute;top:4px;left:39px;width:7px;height:3px;border-radius:4px;background:var(--accent)}
+dialog.appSwitcher{padding:12px;border-radius:21px;width:max-content;max-width:min(880px,95vw)}
+.switchApps{display:flex;flex-wrap:wrap;justify-content:center;gap:5px}
+.switchApps button{flex-direction:column;padding:10px 8px;border-radius:14px;width:110px}
+.switchApps b{font-size:12px;font-weight:550;white-space:normal}
+.switchApps small{font-size:11px;color:var(--muted)}
+.switchApps .art{width:62px;height:62px}
+.switchApps button:hover,.switchApps button:focus{background:var(--wash)}
+.switchApps button:focus{outline:2px solid var(--accent)}
+@media(max-width:580px){.switchApps button{width:82px}.switchApps .art{width:46px;height:46px}}
+
+[data-app=photos],[data-app=contacts],[data-app=monitor],[data-app=stickies]{container-type:inline-size}
+[data-app=photos] .top,[data-app=contacts] .top,[data-app=monitor] .top{height:49px}
+[data-app=photos] .content{display:flex;flex-direction:column;overflow:hidden}
+.photoFilters{display:flex;padding:2px;border-radius:8px;background:var(--wash);box-shadow:0 0 0 1px var(--line);gap:3px}
+.photoFilters button{font-size:12px;border-radius:6px;padding:4px 15px}
+.photoFilters .selected{background:var(--paper);box-shadow:0 1px 4px #0002}
+.gallery{min-height:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(225px,100%),1fr));gap:4px;overflow:auto;align-content:start;padding:7px;flex:1}
+.gallery p{grid-column:1/-1;text-align:center;margin:20% 0;color:var(--muted)}
+.photoTile{position:relative;overflow:hidden;display:block;aspect-ratio:1.24;border-radius:4px;background:var(--wash)}
+.photoTile img{height:100%;width:100%;object-fit:cover;transition:transform .22s;display:block}
+.photoTile:hover img{transform:scale(1.04)}
+.photoTile svg{position:absolute;bottom:7px;left:7px;fill:white;color:white;filter:drop-shadow(0 1px 2px #1117)}
+.photoCount{text-align:center;padding:12px;color:var(--muted);font-size:12px}
+.photoFrame{display:grid;place-items:center;background:#15161a;flex:1;min-height:0}
+.photoFrame img{position:absolute;inset:0 0 65px;height:calc(100% - 65px);width:100%;object-fit:contain;color:white}
+.film{display:flex;justify-content:safe center;align-items:center;gap:7px;height:65px;overflow-x:auto;padding:8px;flex:none}
+.film .photoTile{height:42px;flex:none}
+.film .active{outline:2px solid var(--accent);outline-offset:2px}
+.film .sym{height:11px;bottom:2px;left:2px}
+.liked svg{color:#ee4263;fill:currentColor}
+[data-app=stickies] .content{display:flex;flex-direction:column;padding:16px 20px 13px;background:var(--paperColor,#fff0a1);color:#3c352e}
+#stickyName{font-weight:640;font-size:20px;margin-bottom:9px}
+#stickyText{min-height:0;flex:1;resize:none;font-size:16px;line-height:1.46}
+[data-app=stickies] footer{display:flex;align-items:center;gap:7px;margin-top:10px}
+[data-app=stickies] footer button{width:18px;height:18px;border-radius:100%;border:1px solid #0003}
+[data-app=stickies] footer button[aria-pressed=true]{outline:1.5px solid #483e36;outline-offset:1px}
+[data-app=stickies] .btn{background:#fff8}
+[data-app=contacts] .content{display:grid;grid-template-columns:32% minmax(0,1fr);grid-template-rows:100%;background:var(--paper)}
+.directory{background:var(--back);border-right:1px solid var(--line);padding:12px 8px;display:flex;flex-direction:column;min-width:0}
+#contactQuery{padding:7px 11px;background:var(--wash);border-radius:9px;margin:0 3px 10px}
+.contactList{overflow:auto}
+.contactList button{width:100%;justify-content:flex-start;gap:9px;padding:7px 10px;border-radius:8px}
+.contactList button:hover{background:var(--wash)}
+.contactList button.sel{background:var(--accent);color:white}
+.contactList b{font-weight:510}
+.contactList span,.contactIcon{display:grid;place-items:center;border-radius:50%;width:32px;height:32px;background:linear-gradient(140deg,#b3bccc,#808da3);font-weight:530;font-size:13px;color:white;flex:none}
+.person{overflow:auto;padding:24px 30px;text-align:center;overflow-wrap:anywhere}
+.contactIcon{width:84px;height:84px;font-size:32px;margin:auto}
+.person h2{font-weight:610;margin:10px 0 4px;font-size:24px}
+.contactOrg{color:var(--muted);margin-bottom:23px}
+.contactField{padding:9px 13px;border-bottom:1px solid var(--line);text-align:left;user-select:text;-webkit-user-select:text}
+.contactField small{display:block;color:var(--muted);font-size:11px;margin-bottom:3px}
+.contactActions{display:flex;justify-content:flex-end;gap:8px;margin-top:17px}
+#contactForm label{display:block;text-transform:capitalize;margin-bottom:9px;font-size:12px}
+#contactForm input{margin-top:4px}
+#contactForm input:focus,#contactQuery:focus{outline:2px solid var(--accent)}
+#monitorFilter{width:min(210px,45%)}
+[data-app=monitor] .content{display:flex;flex-direction:column}
+.processes{min-height:0;overflow:auto;flex:1}
+.processes p{text-align:center;color:var(--muted)}
+.processes table{width:100%;border-collapse:collapse;white-space:nowrap;font-variant-numeric:tabular-nums;font-size:12px}
+.processes th{background:var(--bar);position:sticky;top:0;text-align:left;z-index:1;font-weight:580;color:var(--muted)}
+.processes td,.processes th{padding:6px 12px;border-bottom:1px solid var(--line)}
+.processes td:first-child button{gap:10px;font-weight:530}
+.processes td:last-child{text-align:right}
+.processes tr:nth-child(even){background:var(--wash)}
+.processes tr:hover{background:var(--soft)}
+.processes button:hover{color:var(--accent)}
+[data-app=monitor] footer{padding:10px 15px;font-size:12px;background:var(--bar);border-top:1px solid var(--line);color:var(--muted)}
+@container(max-width:560px){
+ .gallery{grid-template-columns:1fr 1fr}
+ .photoFilters button{padding-inline:7px}
+ [data-app=photos] .tools>b{display:none}
+ [data-app=contacts] .content{grid-template-columns:100%;grid-template-rows:107px minmax(0,1fr)}
+ .contactList{display:flex}.contactList button{width:auto;max-width:175px;flex:none}
+ .directory{border-bottom:1px solid var(--line);padding:7px}
+ .person{padding:14px}
+ .contactIcon{width:57px;height:57px;font-size:24px}
+ .processes td:nth-child(4),.processes th:nth-child(4){display:none}
+ .processes td,.processes th{padding-inline:5px}
+ .processes td:first-child button{gap:4px}
+ .processes .art{width:19px;height:19px}
+}

@@ -9,9 +9,11 @@ const scratch=core.blood_alloc(524288,16)
 const apps={
  files:['Files',730,450,365],browser:['Browser',1000,675,350],finch:['Finch HTML',860,625,350],writer:['Writer',790,668,360],sheets:['Sheets',913,575,360],
  notes:['Notes',475,410,334],calendar:['Calendar',800,528,355],tasks:['Reminders',476,492,334],clock:['Clock',445,372,320],
- viewer:['Preview',920,650,345],player:['Player',805,566,350],paint:['Sketch',645,480,369],calc:['Calculator',291,417,260],terminal:['Terminal',660,412,335],python:['Python Lab',940,610,385],settings:['Settings',658,538,335]
+ viewer:['Preview',920,650,345],player:['Player',805,566,350],paint:['Sketch',645,480,369],calc:['Calculator',291,417,260],terminal:['Terminal',660,412,335],python:['Python Lab',940,610,385],settings:['Settings',658,538,335],
+ code:['Code',1100,708,360],photos:['Photos',892,602,350],stickies:['Stickies',383,392,285],
+ contacts:['Contacts',740,514,345],monitor:['Activity Monitor',735,478,346]
 }
-const pinned=['files','launchpad','browser','writer','sheets','notes','calendar','tasks','clock','viewer','player','paint','calc','terminal','python','settings','trash']
+const pinned=['files','launchpad','browser','writer','sheets','notes','calendar','tasks','clock','viewer','player','paint','calc','terminal','code','python','settings','trash']
 const ids=Object.keys(apps),desk=$('#desk'),dialog=$('#dialog'),pop=$('#pop')
 const ptr=core.blood_alloc(ids.length*68,16),frames=new Int32Array(core.memory.buffer,ptr,ids.length*12)
 const frame=id=>frames.subarray(ids.indexOf(id)*12,ids.indexOf(id)*12+12)
@@ -45,6 +47,7 @@ function geometry(){
  sw=desk.clientWidth;sh=desk.clientHeight
 }
 function sync(){
+ positionSeam()
  for(const key of ids){
    const f=frame(key),el=win(key),on=f[0]===1
    $('[data-dock="'+key+'"]')?.classList.toggle('running',!!f[0])
@@ -52,8 +55,9 @@ function sync(){
    el.hidden=!on
    el.classList.toggle('front',active===key)
    el.classList.toggle('zoom',!!f[6])
-   el.classList.toggle('tiled',f[6]>1)
-   Object.assign(el.style,{zIndex:f[1]+1,left:f[2]+'px',top:f[3]+'px',width:f[4]+'px',height:f[5]+'px'})
+   el.classList.toggle('tiled',f[6]>1&&f[6]<=9)
+   el.classList.toggle('onTop',floating.has(key))
+   Object.assign(el.style,{zIndex:f[1]+1+(floating.has(key)?200000:0),left:f[2]+'px',top:f[3]+'px',width:f[4]+'px',height:f[5]+'px'})
  }
  $('#appname').textContent=apps[active]?.[0]||'Files'
 }
@@ -64,7 +68,7 @@ function send(id,op,a=0,b=0){
 }
 function create(id){
  const el=document.createElement('section')
- el.className='window';el.id='win-'+id;el.dataset.app=id
+ el.className='window';el.id='win-'+id;el.dataset.app=id;el.dataset.started=Date.now()
  el.innerHTML='<div class="top"><div class="lights">'+[['close','×','Close'],['mini','−','Minimize'],['zoom','↗','Zoom · Hold the pointer here for layouts']].map(([k,s,t])=>cmd(k,s,'aria-label="'+t+'" title="'+t+'"')).join('')+'</div><span class="title">'+apps[id][0]+'</span><div class="tools"></div></div><div class="content"></div><div class="resize"></div>'
  desk.append(el)
  const f=frame(id),info=apps[id]
@@ -96,10 +100,14 @@ function launch(id){
 }
 function closeApp(id=active){
  if(!id||!win(id))return
+ if(id==='code'){ide?.destroy();ide=null}
+ if(id==='photos')disposePhotos()
+ if(id==='monitor')clearInterval(monitorInterval)
  if(id==='browser')disposeBrowser()
  if(id==='finch')browserCleanup?.()
  if(id==='viewer'||id==='player')disposeMedia(id)
  if(id==='python'||id==='terminal')stopPython(id)
+ floating.delete(id)
  win(id).remove()
  if(draggableApp(id)&&!favorites().includes(id)){drawDock();geometry()}
  send(id,2)
@@ -135,7 +143,8 @@ document.addEventListener('pointerdown',e=>{
  if(resize&&frame(id)[6])return
  if(!resize&&(!e.target.closest('.top')||e.target.closest('button,input,select')))return
  drag={id,f:[...frame(id)],x:e.clientX,y:e.clientY,resize:!!resize}
- el.setPointerCapture(e.pointerId);document.body.classList.add('busy')
+ const handle=resize||e.target.closest('.top')
+ handle.setPointerCapture(e.pointerId);document.body.classList.add('busy')
 })
 document.addEventListener('pointermove',e=>{
  if(!drag)return
@@ -156,7 +165,14 @@ for(const k of ['pointerup','pointercancel','lostpointercapture'])document.addEv
  if(drag&&k==='pointerup'&&drag.dock>=0)placeWindow(drag.id,drag.dock)
  $('#snap').hidden=true;drag=null;document.body.classList.remove('busy')
 })
-document.addEventListener('dblclick',e=>{if(e.target.closest('.top')&&!e.target.closest('button,input'))send(active,3)})
+document.addEventListener('dblclick',e=>{
+ const title=e.target.closest('.top')
+ if(!title||e.target.closest('button,select,a')||e.target.matches('input:not(#webURL,#pageURL)'))return
+ e.preventDefault()
+ const id=title.closest('.window').dataset.app
+ if(e.target.matches('#webURL,#pageURL'))e.target.blur()
+ toggleFill(id)
+})
 document.addEventListener('click',e=>{
  const el=e.target.closest('[data-do]')
  if(!el)return
@@ -170,10 +186,10 @@ function dispatch(key,el){
  if(key!=='overview')endOverview()
  const [op,arg,extra]=key.split(':')
  if(op==='launch')return launch(arg)
- if(op==='closeCurrent')return active==='browser'?actions.webClose():closeApp()
+ if(op==='closeCurrent')return active==='browser'?actions.webClose():active==='code'?actions.closeSource():closeApp()
  if(op==='close')return closeApp()
  if(op==='mini')return mini(active)
- if(op==='zoom')return active&&send(active,3)
+ if(op==='zoom')return active&&send(active,frame(active)[6]>9?9:3)
  if(op==='show')return send('files',8)
  if(op==='tile')return active&&placeWindow(active,+arg)
  if(op==='quitDialog')return dialog.close()
@@ -193,7 +209,15 @@ document.addEventListener('keydown',e=>{
    e.preventDefault();dispatch(({m:'mini',k:'spot',s:'exportActive',n:'newFile',e:'overview'})[k])
  }
 })
-window.coveCommand=key=>{if(!dialog.open)dispatch(key)}
+window.coveCommand=key=>{
+ if(dialog.open)return
+ // Native menu items remain available when their app is in the background.
+ if(['codeSide','codePanel','codeFind','codeRun'].includes(key)&&active!=='code'){
+   if(key==='codeRun')return toast('Select a file in Code before running it.')
+   launch('code')
+ }
+ dispatch(key)
+}
 
 // Reuse live windows, including canvases and sandboxed tools, without
 // cloning their DOM or reloading them. Buttons above the previews take input.

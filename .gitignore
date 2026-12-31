@@ -4,3 +4,5 @@
 __pycache__/
 Cove.html
 .site/
+
+node_modules/

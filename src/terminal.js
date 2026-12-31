@@ -1,36 +1,56 @@
 // Commands resolve against Cove documents only. The host never gets commands.
-builders.terminal=()=>{
- const c=content('terminal')
- c.innerHTML='<pre id="termLog"></pre><form id="termForm"><b id="prompt"></b><input id="shellInput" autocomplete="off" spellcheck="false" autocapitalize="off" aria-label="Terminal command"></form>'
- const input=$('#shellInput'),log=$('#termLog')
+let terminal
+builders.terminal=()=>{terminal=buildShell(content('terminal'),'terminal','docs')}
+actions.shellHere=key=>{
+ launch('terminal')
+ terminal.change(validFolder(key)?key:'docs')
+ terminal.focus()
+}
+function buildShell(c,id,initial){
+ const main=id==='terminal'
+ const prefix=main?'':'code-'
+ c.innerHTML='<pre id="'+prefix+'termLog"></pre><form id="'+prefix+'termForm"><b id="'+prefix+'prompt"></b><input id="'+prefix+'shellInput" autocomplete="off" spellcheck="false" autocapitalize="off" aria-label="'+(main?'Terminal command':'Editor terminal command')+'"></form>'
+ const input=$('input',c),log=$('pre',c),label=$('b',c)
  const write=t=>{log.textContent=(log.textContent+t+'\n').slice(-120000);c.scrollTop=c.scrollHeight}
- let cwd='docs',python=false,block=[],running=false,hist=[],n=0
+ let cwd=initial,python=false,block=[],running=false,hist=[],n=0
  const prompt=()=>{
-   $('#prompt').textContent=python?(block.length?'...':'>>>'):'guest@cove '+(cwd==='home'?'~':directory(cwd))+' %'
+   label.textContent=python?(block.length?'...':'>>>'):'guest@cove '+(cwd==='home'?'~':directory(cwd))+' %'
    c.scrollTop=c.scrollHeight
  }
- write('Cove OS 1.0  ·  Type help for commands or python for a live session.\n')
+ write('Cove OS 1.3  ·  Type help for commands or code . to edit this folder.\n')
  prompt()
  function execute(code,interactive=false,file=null){
    running=true
    input.placeholder='Running…  Ctrl+C to stop'
-   runPython('terminal',code,(err,out='')=>{
-     if(!interactive)stopPython('terminal')
+   runPython(id,code,(err,out='')=>{
+     if(!interactive)stopPython(id)
      running=false;input.placeholder=''
      if(out)write(out.trimEnd())
      if(err)write(err)
      prompt()
    },file?inputFile(file):null,interactive)
  }
+ function runScript(d){
+   if(running||python){write('Stop the current program or exit Python first.');return}
+   if(Garnet.modeOf(d.name)===1)return execute(d.text)
+   running=true;input.placeholder='Running…  Ctrl+C to stop'
+   runJavaScript(id,d.text,(err,out)=>{
+     running=false;stopPython(id);input.placeholder=''
+     if(out)write(out.trimEnd())
+     if(err)write(err)
+     if(!err&&!out)write('Finished with no output.')
+     prompt()
+   })
+ }
  const list=()=>docs.filter(d=>live(d)&&inFolder(d)===cwd)
  const get=name=>list().find(d=>d.name.toLowerCase()===name.toLowerCase())
- const folder=s=>s==='~'||s==='/'?'home':s==='..'?(cwd.startsWith('f')?inFolder(lookup(cwd.slice(1))):'home'):
+ const folder=s=>s==='.'?cwd:s==='~'||s==='/'?'home':s==='..'?(cwd.startsWith('f')?inFolder(lookup(cwd.slice(1))):'home'):
    ['docs','desktop','downloads','pictures'].find(k=>directory(k).toLowerCase()===s.toLowerCase())||
    (get(s)?.type==='folder'?folderKey(get(s)):null)
  const trim=s=>s.trim().replace(/^["']|["']$/g,'')
  const where=()=>cwd==='home'?'docs':cwd
  input.onkeydown=e=>{
-   if(e.ctrlKey&&e.key==='c'){e.preventDefault();stopPython('terminal');block=[];input.value='';prompt();return}
+   if(e.ctrlKey&&e.key==='c'){python=false;e.preventDefault();stopPython(id);block=[];input.value='';prompt();return}
    if(['ArrowUp','ArrowDown'].includes(e.key)){e.preventDefault();n=Math.min(hist.length,Math.max(0,n+(e.key==='ArrowUp'?-1:1)));input.value=hist[n]||''}
    if(e.key==='Tab'&&!python){
      e.preventDefault()
@@ -38,15 +58,15 @@ builders.terminal=()=>{
      if(i){const file=list().find(d=>d.name.toLowerCase().startsWith(input.value.slice(i).toLowerCase()));if(file)input.value=input.value.slice(0,i)+file.name}
    }
  }
- $('#termForm').onsubmit=e=>{
+ $('form',c).onsubmit=e=>{
    e.preventDefault()
    if(running)return
    if(cwd!=='home'&&!validFolder(cwd))cwd='docs'
    const raw=input.value,text=raw.trim()
    if(raw)hist.push(raw)
-   n=hist.length;input.value='';write($('#prompt').textContent+' '+raw)
+   n=hist.length;input.value='';write(label.textContent+' '+raw)
    if(python){
-     if(['exit()','quit()','exit'].includes(text)){stopPython('terminal');block=[];python=false;prompt();return}
+     if(['exit()','quit()','exit'].includes(text)){stopPython(id);block=[];python=false;prompt();return}
      if(text&&(block.length||text.endsWith(':'))){block.push(raw);prompt();return}
      const code=block.length?block.join('\n')+'\n':raw;block=[]
      if(code.trim())execute(code,true)
@@ -64,11 +84,22 @@ builders.terminal=()=>{
        persist();drawFiles()
        if(noteID===target.id&&win('notes'))drawNotes()
        if(scriptID===target.id&&win('python'))$('#pythonCode').value=target.text
-     }else addFile(name,data,name.endsWith('.py')?'py':name.endsWith('.csv')?'csv':name.endsWith('.html')?'html':'txt',where())
+     }else addFile(name,data,sourceType(name),where())
    }
    switch(key){
     case '':break
-    case 'help':write('Files   ls · cd · pwd · cat · touch · mkdir · cp · mv · trash · open\nShell   date · echo · whoami · apps · clear · history · help\nPython  python · python -c "print(6*7)" · python demo.py\n        python demo.py < Trip budget  (input as data and input.csv)\nTry     echo Hello > hello.txt    then    open hello.txt\n        open sheets   or   open .   to view this folder');break
+    case 'code':{
+      const target=folder(arg)
+      if(!arg||target)return openCode(null,(target||cwd)==='home'?'docs':target||cwd)
+      if(!d&&(!validName(arg)||arg.length>90)){write('Enter a file name in this folder.');break}
+      openCode(d||addFile(arg,'',sourceType(arg),where()))
+      break
+    }
+    case 'js':{
+      if(!sourceDoc(d)||Garnet.modeOf(d.name)!==2){write('Choose a .js file in this folder.');break}
+      runScript(d);break
+    }
+    case 'help':write('Code    code . · code demo.py · js demo.js\nFiles   ls · cd · pwd · cat · touch · mkdir · cp · mv · trash · open\nShell   date · echo · whoami · apps · clear · history · help\nPython  python · python -c "print(6*7)" · python demo.py\n        python demo.py < Trip budget  (input as data and input.csv)\nTry     echo Hello > hello.txt    then    open hello.txt\n        open sheets   or   open .   to view this folder');break
     case 'pwd':{
       let k=cwd,path=[]
       while(k!=='home'){path.unshift(directory(k));k=k.startsWith('f')?inFolder(lookup(k.slice(1))):'home'}
@@ -122,4 +153,14 @@ builders.terminal=()=>{
    prompt()
  }
  c.onclick=()=>{if(!window.getSelection().toString())input.focus()}
+ return {
+   change:key=>{cwd=key;prompt()},
+   focus:()=>input.focus(),write,
+   run:d=>{
+     if(running||python)return write('Stop the current program or exit Python first.')
+     cwd=inFolder(d);prompt()
+     write(label.textContent+' '+(Garnet.modeOf(d.name)===1?'python ':'js ')+d.name)
+     runScript(d)
+   }
+ }
 }

@@ -9,3 +9,7 @@ The following photographs are distributed under [CC0 1.0](https://creativecommon
 ## PDF renderer
 
 The two gzip-compressed browser bundles in vendor/pdfjs are the legacy build of [Mozilla PDF.js](https://github.com/mozilla/pdf.js) from pdfjs-dist 6.5.438. See PDFjs-LICENSE.txt for the Apache 2.0 license.
+
+## Code editor
+
+The bundled editor uses a Cove adaptation of Garnet with its Blood syntax engine, CodeMirror and supporting packages. Editor.txt contains their license notices. The source and exact package versions are in vendor/garnet.

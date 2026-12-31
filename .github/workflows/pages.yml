@@ -19,12 +19,21 @@ jobs:
       - name: Verify the bundled renderer and build a single HTML file
         run: |
           for module in src/*.js; do node --check "$module"; done
+          node tests/core.cjs
           (cd vendor/finch && node tests/layout.cjs)
           python3 build.py
           mkdir .site
           cp Cove.html .site/index.html
           cp CHANGELOG.md .site/
           python3 -m zipfile -c .site/Cove.zip Cove.html CHANGELOG.md
+      - name: Test desktop workflows in Chrome
+        timeout-minutes: 5
+        run: |
+          python3 -m venv "$RUNNER_TEMP/cove-test"
+          source "$RUNNER_TEMP/cove-test/bin/activate"
+          python -m pip install --disable-pip-version-check playwright==1.58.0
+          export CHROMIUM="$(command -v google-chrome)"
+          python tests/workspace.py chromium
       - uses: actions/upload-pages-artifact@v4
         with:
           path: .site

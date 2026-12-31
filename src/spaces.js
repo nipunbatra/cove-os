@@ -41,6 +41,7 @@ actions.moveWindow=(n,el,id)=>{switchSpace(+n,id);if(win(id))send(id,0)}
 actions.moreSpace=(id)=>{
  if(spaces>=8)return toast('You can use up to eight desktops.')
  preferences.spaces=++spaces
+ preferences.ratios[spaces-1]=500
  preferences.walls[spaces-1]=wallNames[(spaces-1)%wallNames.length]
  persist()
  switchSpace(spaces-1,ids.includes(id)?id:'')
@@ -49,7 +50,7 @@ actions.lessSpace=k=>{
  const n=+k
  if(spaces<=1||n<0||n>=spaces)return
  preferences.spaces=--spaces
- preferences.walls.splice(n,1)
+ preferences.walls.splice(n,1);preferences.ratios.splice(n,1)
  persist()
  switchSpace(current>n?current-1:Math.min(current,spaces-1),'',n)
 }

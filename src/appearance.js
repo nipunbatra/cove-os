@@ -58,7 +58,7 @@ function prefContent(){
 builders.settings=()=>{
  const c=content('settings')
  const pos=$('.prefPage',c)?.scrollTop||0
- c.innerHTML='<aside><div class="settingsBrand">'+art('cove')+'<b>Cove OS<small>Version 1.2</small></b></div>'+Object.keys(paneNames).map(k=>cmd('pref:'+k,sym(paneIcons[k])+paneNames[k],'class="'+(prefPage===k?'chosen':'')+'"')).join('')+'</aside><div class="prefPage">'+prefContent()+'</div>'
+ c.innerHTML='<aside><div class="settingsBrand">'+art('cove')+'<b>Cove OS<small>Version 1.3</small></b></div>'+Object.keys(paneNames).map(k=>cmd('pref:'+k,sym(paneIcons[k])+paneNames[k],'class="'+(prefPage===k?'chosen':'')+'"')).join('')+'</aside><div class="prefPage">'+prefContent()+'</div>'
  $('.prefPage',c).scrollTop=pos
 }
 actions.pref=k=>{prefPage=k;launch('settings');builders.settings();$('.prefPage').scrollTop=0}
@@ -167,4 +167,4 @@ actions.panel=(k,el)=>{
  popup(el,notificationHTML())
 }
 actions.desktopMenu=()=>popupAt(innerWidth/3,34,spacesMenu())
-actions.changes=()=>dialogBox('<div class="about">'+art('cove')+'<h2>Cove OS 1.2</h2><p>Open the compass in the Dock to browse the web. Finch handles local HTML.</p><p>Open a photo or PDF in Preview. Player handles local video and audio. Click the clock to see notifications.</p><p>Hover over a green window button to choose a layout. Use Mission Control to add desktops. Drag window previews between them. Change the wallpaper for each desktop in Settings.</p><p>Drag Dock icons to rearrange them. Right-click to pin an app or remove it.</p>'+cmd('media:guide','Read the Guide','class="btn"')+' '+cmd('quitDialog','Done','class="btn primary"')+'</div>')
+actions.changes=()=>dialogBox('<div class="about">'+art('cove')+'<h2>Cove OS 1.3</h2><p>Open Code from the Dock. Run a Python or JavaScript file, edit several tabs, or type <b>code .</b> in Terminal to open a whole folder.</p><p>Double-click a title bar to maximize or restore a window. Hover over the green button to arrange windows, then drag the divider.</p><p>Filter and organize files, pick up your Browser tabs and try Photos, Stickies, Contacts and Activity Monitor in Launchpad.</p>'+cmd('media:guide','Read the Guide','class="btn"')+' '+cmd('quitDialog','Done','class="btn primary"')+'</div>')

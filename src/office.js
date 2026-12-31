@@ -43,7 +43,7 @@ actions.newOffice=app=>{
  $('.officeName',win(app)).focus()
 }
 actions.officeList=(app,el)=>popup(el,docs.filter(d=>!d.deleted&&d.type===app).map(d=>row('document:'+d.id,esc(d.name))).join('')+sep+row('newOffice:'+app,'New '+officeNames[app]))
-actions.newFile=()=>active==='writer'||active==='sheets'?actions.newOffice(active):actions.newnote()
+actions.newFile=()=>active==='stickies'?actions.stickyNew():active==='contacts'?actions.addContact():active==='code'?actions.codeCreate():active==='writer'||active==='sheets'?actions.newOffice(active):actions.newnote()
 
 // Rewrite editing output with a small set of inert tags and text alignment.
 // Pasted material is always plain text. No user-provided scripts are executed.

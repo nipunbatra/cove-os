@@ -35,7 +35,7 @@ actions.layouts=(_,button)=>{
  const peers=ids.filter(key=>key!==id&&win(key)&&!elsewhere(key)&&tileAllowed(key,1)&&tileAllowed(id,0))
  const options=tiles.map((label,n)=>cmd('tile:'+n,'<i></i>','class="layoutPick opt'+n+'" title="'+label+'" aria-label="'+label+'" '+(tileAllowed(id,n)?'':'disabled'))).join('')
  hidePop()
- popupAt(rect.left-12,rect.bottom+5,'<div class="layouts"><b>Move & Resize</b><div>'+options+'</div></div>'+row('zoom',frame(id)[6]?'Restore Previous Size':'Fill Desktop')+(peers.length?sep+'<div class="pairLabel">Place on the right</div>'+peers.map(key=>row('pair:'+key,art(key)+apps[key][0])).join(''):''))
+ popupAt(rect.left-12,rect.bottom+5,'<div class="layouts"><b>Move & Resize</b><div>'+options+'</div></div>'+row('zoom',frame(id)[6]?'Restore Previous Size':'Fill Desktop')+layoutCommands(id)+(peers.length?sep+'<div class="pairLabel">Place on the right</div>'+peers.map(key=>row('pair:'+key,art(key)+apps[key][0])).join(''):''))
 }
 let layoutDelay
 desk.addEventListener('pointerover',e=>{

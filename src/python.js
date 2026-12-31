@@ -10,7 +10,20 @@ function stopPython(id,why='Stopped.'){
    state.finish?.(why)
  }
 }
+function runJavaScript(id,code,finish){
+ // Only an explicit Run creates a worker. Source never enters the desktop DOM.
+ const runtime=[
+   'const output=(...values)=>postMessage({line:values.map(v=>typeof v==="object"?JSON.stringify(v):String(v)).join(" ")});',
+   'for(const key of ["log","info","error","warn","debug","table"])console[key]=output;',
+   'onmessage=async()=>{try{await (async()=>{',code,
+   '})();postMessage({done:true})}catch(e){postMessage({error:String(e)})}}'
+ ].join('\n')
+ runWorker(id,'',finish,null,false,runtime)
+}
 function runPython(id,code,finish,input=null,repl=false){
+ runWorker(id,code,finish,input,repl,null)
+}
+function runWorker(id,code,finish,input,repl,script){
  if(runtimes[id]?.finish)return finish('A program is running. Stop it first.')
  if(!runtimes[id]){
    const iframe=document.createElement('iframe'),channel=new MessageChannel()
@@ -18,7 +31,7 @@ function runPython(id,code,finish,input=null,repl=false){
    iframe.hidden=true
    iframe.setAttribute('sandbox','allow-scripts')
    iframe.srcdoc='<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\' \'wasm-unsafe-eval\' blob:; worker-src blob:; connect-src data: blob:"><script>onmessage=e=>{if(e.source!==parent)return;onmessage=null;const p=e.ports[0];try{const w=new Worker(URL.createObjectURL(new Blob([e.data.runtime],{type:"text/javascript"})));w.onerror=a=>p.postMessage({error:a.message||"Python could not start."});w.onmessage=a=>p.postMessage(a.data);p.onmessage=a=>w.postMessage({...a.data,url:e.data.url})}catch(err){p.postMessage({error:String(err)})}}<\/script>'
-   iframe.onload=()=>iframe.contentWindow.postMessage({runtime:decode(DATA.runtime),url:'data:application/wasm;base64,'+DATA.micro},'*',[channel.port2])
+   iframe.onload=()=>iframe.contentWindow.postMessage({runtime:script||decode(DATA.runtime),url:script?'':'data:application/wasm;base64,'+DATA.micro},'*',[channel.port2])
    document.body.append(iframe)
    state.port.onmessage=({data})=>{
      if(!state.finish)return
@@ -28,7 +41,7 @@ function runPython(id,code,finish,input=null,repl=false){
        clearTimeout(state.timer)
        const cb=state.finish
        state.finish=null
-       cb(data.error||'',state.out)
+       cb(typeof data.error==='string'?data.error.slice(0,8000):'',state.out)
      }
    }
  }

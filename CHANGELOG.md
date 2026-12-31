@@ -2,6 +2,18 @@
 
 The [live desktop](https://nipunbatra.github.io/cove-os/) follows the main branch. Version numbers identify releases that can be reproduced from a Git tag.
 
+## 1.3.0 · Code and a more flexible desktop
+
+Open **Terminal**, enter `code answer.py`, type `print(6*7)` in the editor and click **Run**. The terminal below the editor prints `42`. Look in **Files → Documents** to find the script.
+
+- **Code** opens folders, remembers tabs and keeps a separate undo history for each open file. Search across a folder, jump to a symbol, check problems or find and replace text. Run Python and JavaScript, format JSON and preview HTML in Finch. Blood and Rust get highlighting and structural checks.
+- **Files** gains breadcrumbs, a name filter, four sorting options, pinned folders and Get Info. Select a range or a group to move, copy, trash or restore. Copying a folder includes its contents. Open a folder in Code or Terminal from the path bar.
+- **Browser** remembers the active tab, up to 24 tabs and up to 20 navigation entries per tab. Only the selected page loads on reopen. Use the sidebar to reopen a closed tab or turn off restoration.
+- **Windows** fill the usable desktop when you double-click a title bar or the address field in Browser or Finch. Double-click again to restore the floating window or its tile. Drag the divider to resize both sides, double-click it for equal widths or swap sides. Each desktop remembers its split.
+- **Window** now offers Keep on Top, Switch Apps and layouts for three or four recent windows. Hold Control and tap the backtick key to cycle through apps. Release Control to switch.
+- **Photos** collects imported images and sketches. Mark favorites, play a slideshow or choose a wallpaper. **Stickies** saves colored notes as files you can also edit in Notes. **Contacts** stores local cards and exports vCards. **Activity Monitor** lists running Cove apps, their desktops and elapsed times.
+- **Verification** includes tests of the compiled Blood window manager, the desktop in Chromium and WebKit, upgrades from 1.0 and 1.2, and the Mac app. Pages checks the window manager, Finch and Chrome workflows before publishing.
+
 ## 1.2.0 · Desktops, web browsing and window layouts
 
 This release includes both the 1.1 and 1.2 milestones. Try opening **Browser** and **Preview**, then hover over Preview’s green button and choose Browser under **Place on the right**.

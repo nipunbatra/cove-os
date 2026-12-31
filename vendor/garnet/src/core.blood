@@ -1,0 +1,182 @@
+namespace garnet
+
+// UTF-8 byte spans. Tokens, symbols and diagnostics share one output buffer.
+// The browser translates offsets into CodeMirror's UTF-16 document positions.
+priv fn emit(mut out: [u32], mut used: u64, start: u64, end: u64, kind: u32) {
+    if used + 3 > out.len() { return }
+    out[used] = start.to_u32()
+    out[used + 1] = end.to_u32()
+    out[used + 2] = kind
+    used += 3
+}
+
+priv fn tone(t: syntax.Tone) -> u32 {
+    match t {
+        .Keyword => 1, .StringLit => 2, .Comment => 3, .Number => 4,
+        .Type => 5, .Function => 6, .Property => 7, .Parameter => 8,
+        .Variable => 9, .Constant => 10, .Operator => 11, .Punctuation => 12,
+        _ => 0,
+    }
+}
+
+priv fn declaration(word: str, mode: u32) -> u32 {
+    if mode == 0 || mode == 4 {
+        return match word {
+            "fn" => 21, "struct" | "enum" | "trait" | "type" => 22,
+            "const" | "static" => 23, "namespace" | "mod" => 24, _ => 0,
+        }
+    }
+    if mode == 1 {
+        return match word { "def" => 21, "class" => 22, _ => 0 }
+    }
+    if mode == 2 {
+        return match word { "function" => 21, "class" => 22, "const" => 23, _ => 0 }
+    }
+    0
+}
+
+priv fn language(mode: u32) -> syntax.Lexer {
+    match mode {
+        0 => syntax.start("blood"), 1 => syntax.start("python"),
+        2 => syntax.start("js"), 3 => syntax.start("json"),
+        4 => syntax.start("rust"), _ => syntax.start("plain"),
+    }
+}
+
+priv fn identifier(c: u8) -> bool {
+    (c >= 65 && c <= 90) || (c >= 97 && c <= 122) || c == 95 || c >= 128 || c == 36
+}
+
+// Skip quoted strings and comments while matching delimiters. Keep the lexer
+// alive between lines so multiline strings and block comments carry over.
+@export("scan")
+pub fn scan(source: [u8], mode: u32, mut out: [u32]) -> u32 {
+    let text = std.text.from_utf8_slice(source) ?? ""
+    let lexer = language(mode)
+    let stack = Vec.new<u64>()
+    let used: u64 = 0
+    let start: u64 = 0
+    let pending: u32 = 0
+    while start < text.len() {
+        let stop = std.bytes.find_byte(source, start, text.len(), 10)
+        let line = text[start..stop]
+        let offset: u64 = 0
+        if line.len() == 0 { let _ = syntax.next(mut lexer, line, 0) }
+        while offset < line.len() {
+            let run = syntax.next(mut lexer, line, offset)
+            if run.end <= offset || run.end > line.len() { break }
+            let a = offset + start
+            let b = run.end + start
+            offset = run.end
+            if run.tone is .Space { continue }
+            let kind = tone(run.tone)
+            if kind == 3 {
+                emit(mut out, mut used, a, b, kind)
+                continue
+            }
+            if kind == 2 || (mode == 3 && source[a] == 34) {
+                let i = b
+                while i < stop && (source[i] == 32 || source[i] == 9) { i += 1 }
+                if mode == 3 && i < stop && source[i] == 58 {
+                    kind = 7
+                    if stack.len() == 1 { emit(mut out, mut used, a, b, 25) }
+                }
+                pending = 0
+            } else {
+                if pending != 0 && identifier(source[a]) {
+                    emit(mut out, mut used, a, b, pending)
+                    kind = if pending == 21 { 6 } else if pending == 22 { 5 } else { 10 }
+                }
+                pending = if identifier(source[a]) { declaration(text[a..b], mode) } else { 0 }
+                for i in a..b {
+                    let c = source[i]
+                    if c == 40 || c == 91 || c == 123 {
+                        stack.push(i)
+                    } else if c == 41 || c == 93 || c == 125 {
+                        let open: u8 = if c == 41 { 40 } else { c - 2 }
+                        if stack.len() == 0 || source[stack[stack.len() - 1]] != open {
+                            emit(mut out, mut used, i, i + 1, 31)
+                        } else { let _ = stack.pop() ?? 0 }
+                    }
+                }
+            }
+            if kind != 0 { emit(mut out, mut used, a, b, kind) }
+        }
+        start = stop + 1
+    }
+    for i in stack { emit(mut out, mut used, i, i + 1, 32) }
+    (used / 3).to_u32()
+}
+
+// Exact, non-overlapping search across the active workspace.
+@export("locate")
+pub fn locate(text: [u8], needle: [u8], mut hits: [u32]) -> u32 {
+    if needle.len() == 0 { return 0 }
+    let count: u64 = 0
+    let offset: u64 = 0
+    while offset < text.len() && count < hits.len() {
+        let i = std.bytes.find(text, offset, text.len(), needle)
+        if i >= text.len() { break }
+        hits[count] = i.to_u32()
+        count += 1
+        offset = i + needle.len()
+    }
+    count.to_u32()
+}
+
+test "search handles unicode and result bounds" {
+    let hits = [0u32; 2]
+    assert locate("µa aa", "a", mut hits) == 2
+    assert hits[0] == 2 && hits[1] == 4
+    assert locate("abc", "", mut hits) == 0
+}
+
+test "outline and errors ignore brackets in strings and comments" {
+    let out = [0u32; 150]
+    let n = scan("pub fn hi() {\n  let s = \"}\" // ]\n}", 0, mut out)
+    let found = false
+    for i in 0..n.to_u64() {
+        let kind = out[i * 3 + 2]
+        assert kind < 30
+        if kind == 21 { found = true }
+    }
+    assert found
+    let m = scan("([)", 2, mut out)
+    assert out[m.to_u64() * 3 - 1] == 32
+}
+
+// The runner uses predictable scratch names. Parse compiler locations in Blood
+// rather than making the editor guess where a file path ends.
+@export("diagnose")
+pub fn diagnose(output: [u8], mode: u32, mut location: [u32]) -> u32 {
+    if location.len() < 2 { return 0 }
+    let marker: str = match mode {
+        0 => "main.blood:", 1 => "line ", 2 => "(line ", 4 => "main.rs:", _ => "",
+    }
+    if marker.len() == 0 { return 0 }
+    let start = std.bytes.find(output, 0, output.len(), marker)
+    if start >= output.len() { return 0 }
+    let i = start + marker.len()
+    let row = std.bytes.parse_u64(output, 10, mut i) ?? 0
+    if row == 0 || row > 1000000 { return 0 }
+    let column: u64 = 1
+    if i < output.len() && output[i] == 58 {
+        i += 1
+        column = std.bytes.parse_u64(output, 10, mut i) ?? 1
+    }
+    if column == 0 || column > 1000000 { column = 1 }
+    location[0] = row.to_u32()
+    location[1] = column.to_u32()
+    1
+}
+
+test "compiler and interpreter diagnostics" {
+    let loc = [0u32; 2]
+    assert diagnose(" --> main.blood:5:11", 0, mut loc) == 1
+    assert loc[0] == 5 && loc[1] == 11
+    assert diagnose(" --> main.rs:3:9", 4, mut loc) == 1
+    assert loc[0] == 3 && loc[1] == 9
+    assert diagnose("File <stdin>, line 8", 1, mut loc) == 1
+    assert loc[0] == 8 && loc[1] == 1
+    assert diagnose("missing", 2, mut loc) == 0
+}

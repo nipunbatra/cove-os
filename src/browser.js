@@ -6,12 +6,12 @@ const webURL=value=>{
    if(u.protocol==='https:'&&!u.username&&!u.password&&u.hostname)return u
  }catch{}
 }
-actions.newTab=()=>{if(win('browser')){launch('browser');actions.webNew()}else launch('browser')}
+actions.newTab=()=>{const existing=win('browser');launch('browser');if(existing||$('#webURL').value)actions.webNew()}
 actions.location=()=>{launch('browser');actions.webLocation()}
 function openInBrowser(value){
  const hadTab=!!win('browser')
  launch('browser')
- if(hadTab)actions.webNew()
+ if(hadTab||$('#webURL').value)actions.webNew()
  actions.webGo(value)
 }
 builders.browser=()=>{
@@ -23,6 +23,40 @@ builders.browser=()=>{
    ['Finch HTML','','','transparent','']
  ]
  let tab,lastRect='',raf,fallback,observer,resize
+ // Retain navigation metadata only. No page content, form values or cookies.
+ const sessionKey=scope+'.browser'
+ const closed=[]
+ let lastSession='',warned=false
+ function remember(){
+   if(!tab||preferences.restoreTabs===false)return
+   const active=tabs.indexOf(tab),start=Math.max(0,active-23)
+   const data={active:active-start,tabs:tabs.slice(start,start+24).map(t=>{
+     const from=Math.max(0,t.index-19)
+     return {index:t.index-from,pages:t.pages.slice(from,from+20)}
+   })}
+   try{
+     const value=JSON.stringify(data)
+     if(value!==lastSession){localStorage.setItem(sessionKey,value);lastSession=value}
+   }catch{if(!warned)toast('Browser session could not be saved.');warned=true}
+ }
+ function restore(){
+   if(preferences.restoreTabs===false)return false
+   let session
+   try{session=JSON.parse(localStorage.getItem(sessionKey))}catch{return false}
+   if(!Array.isArray(session?.tabs)||!session.tabs.length)return false
+   for(const t of session.tabs.slice(0,24)){
+     if(!Array.isArray(t?.pages)||!t.pages.length)continue
+     const pages=t.pages.slice(0,20).map(p=>{
+       if(typeof p?.url==='string'&&webURL(p.url))return {url:p.url,name:String(p.name||label(p.url)).slice(0,120)}
+       if(typeof p?.query==='string')return {query:p.query,name:p.query}
+       return {name:'Start Page'}
+     })
+     addTab(pages,Number.isInteger(t.index)&&pages[t.index]?t.index:0)
+   }
+   if(!tabs.length)return false
+   select(tabs[session.active]||tabs[0])
+   return true
+ }
  const history=()=>preferences.visited||[]
  const marks=()=>preferences.bookmarks||[]
  const post=(browser,t,params={})=>native?.postMessage({browser,id:t?.id,...params})
@@ -45,6 +79,7 @@ builders.browser=()=>{
  const button=k=>$('[data-do="web'+k+'"]',root)
  const byId=id=>tabs.find(t=>t.id===Number(id))
  function controls(updateAddress=false){
+   remember()
    const p=currentPage(tab)
    if(updateAddress)bar.value=p.url||p.query||''
    strip.innerHTML=tabs.map(t=>'<div class="webTab '+(tab===t?'selected':'')+'">'+cmd('webTab:'+t.id,sym(t.loading?'clock':'globe')+'<span class="ell">'+esc(currentPage(t).name)+'</span>','aria-pressed="'+(tab===t)+'"')+tool('webClose:'+t.id,'close','Close tab')+'</div>').join('')
@@ -80,20 +115,30 @@ builders.browser=()=>{
    const bookmarks=library.dataset.mode!=='history',list=bookmarks?marks():history()
    library.innerHTML='<div class="flex">'+cmd('webLibrary:marks','Bookmarks','class="'+(bookmarks?'chosen':'')+'"')+cmd('webLibrary:history','History','class="'+(bookmarks?'':'chosen')+'"')+tool('webLibrary','close','Hide sidebar')+'</div>'+
     (list.map(({url,name},i)=>'<div class="webEntry">'+cmd((bookmarks?'webBookmark:':'webVisit:')+i,'<b class="ell">'+esc(name)+'</b><small class="ell">'+esc(url)+'</small>','title="'+esc(url)+'"')+tool('webForget:'+i,'close','Remove')+'</div>').join('')||'<p>'+(bookmarks?'Use the bookmark button to save a page.':'No recent sites.')+'</p>')+
-    (!bookmarks&&list.length?cmd('webClear','Clear History','class="btn"'):'')
+    (!bookmarks&&list.length?cmd('webClear','Clear History','class="btn"'):'')+
+    '<div class="tabPrefs">'+(closed.length?cmd('webReopen','Reopen Closed Tab','class="btn"'):'')+
+    '<label><input type="checkbox" id="restoreTabs" '+(preferences.restoreTabs===false?'':'checked')+'> Restore tabs on launch</label></div>'
+   $('#restoreTabs').onchange=e=>{
+     preferences.restoreTabs=e.target.checked;persist();lastSession=''
+     if(preferences.restoreTabs)remember()
+     else try{localStorage.removeItem(sessionKey)}catch{}
+   }
  }
  function select(t){
    tab=t
    for(const item of tabs)item.el.hidden=item!==t
    library.hidden=true
-   controls(true)
+   if(t.pending){t.pending=false;render(t)}else controls(true)
  }
- function newTab(){
+ function addTab(pages,index){
    const el=document.createElement('div')
    el.className='webPage'
    stage.append(el)
-   const t={id:++browserSerial,el,pages:[{name:'Start Page'}],index:0}
-   tabs.push(t);start(t);select(t)
+   const t={id:++browserSerial,el,pages,index,pending:true}
+   tabs.push(t);return t
+ }
+ function newTab(){
+   select(addTab([{name:'Start Page'}],0))
    if(!resuming)bar.focus()
  }
  function release(t){
@@ -185,9 +230,18 @@ builders.browser=()=>{
  actions.webClose=id=>{
    const t=id?byId(id):tab,i=tabs.indexOf(t)
    if(i===-1)return
-   if(tabs.length===1)return closeApp('browser')
+   if(tabs.length===1){
+     try{localStorage.removeItem(sessionKey)}catch{}
+     return closeApp('browser')
+   }
+   closed.unshift({pages:t.pages,index:t.index});closed.length=Math.min(10,closed.length)
    release(t);t.el.remove();tabs.splice(i,1)
    select(t===tab?tabs[Math.min(i,tabs.length-1)]:tab)
+ }
+ actions.webReopen=()=>{
+   const t=closed.shift()
+   if(t)select(addTab(t.pages,t.index))
+   else toast('No recently closed tabs.')
  }
  actions.webHome=()=>push({name:'Start Page'})
  actions.webQuick=i=>go(quick[i][1])
@@ -210,7 +264,11 @@ builders.browser=()=>{
    const list=library.dataset.mode==='history'?history():marks()
    list.splice(+i,1);refreshLibrary()
  }
- actions.webClear=()=>{preferences.visited=[];refreshLibrary()}
+ actions.webClear=()=>{
+   preferences.visited=[];closed.length=0
+   for(const t of tabs){t.pages=[currentPage(t)];t.index=0}
+   refreshLibrary()
+ }
  actions.webMark=()=>{
    const {url,name}=currentPage(tab)
    if(!url)return
@@ -233,7 +291,7 @@ builders.browser=()=>{
  function align(){
    const el=tab.live&&$('.nativeSite',tab.el)
    let message={browser:'hide'}
-   if(el&&!root.hidden&&overview.hidden&&pop.hidden&&library.hidden&&!dialog.open&&!drag){
+   if(el&&!resizingPair&&!root.hidden&&overview.hidden&&pop.hidden&&library.hidden&&!dialog.open&&!drag){
      const {x,y,width,height}=el.getBoundingClientRect()
      const blocked=$$('.window:not([hidden]),#banner:not([hidden]),#dock,#notice:not([hidden])').some(other=>{
        if(other===root||other.classList.contains('window')&&+other.style.zIndex<+root.style.zIndex)return false
@@ -279,10 +337,10 @@ builders.browser=()=>{
    window.coveBrowserEvent=undefined
    for(const k of Object.keys(actions))if(k.startsWith('web'))delete actions[k]
  }
- newTab()
+ if(!restore())newTab()
 }
 document.addEventListener('keydown',e=>{
  if(active!=='browser'||dialog.open||!overview.hidden||!(e.ctrlKey||e.metaKey))return
- const key=({l:'webLocation',t:'webNew',w:'webClose',r:'webReload',d:'webMark','[':'webBack',']':'webForward'})[e.key.toLowerCase()]
+ const key=e.shiftKey&&e.key.toLowerCase()==='t'?'webReopen':({l:'webLocation',t:'webNew',w:'webClose',r:'webReload',d:'webMark','[':'webBack',']':'webForward'})[e.key.toLowerCase()]
  if(key){e.preventDefault();dispatch(key)}
 })

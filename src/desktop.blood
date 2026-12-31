@@ -1,11 +1,11 @@
 namespace cove
 
 // A frame occupies 12 consecutive i32s: state, depth, x, y, width, height,
-// layout (0 floating, 1 zoom, 2–9 tiled), saved x/y/width/height, app's minimum width. Coordinates are in the
+// layout (0 floating, 1 zoom, 2–9 tiled, 12–19 maximized from a tile), saved x/y/width/height, app's minimum width. Coordinates are in the
 // usable area below the menu and above the Dock. No host window references.
 priv fn clamp(n: i32, a: i32, b: i32) -> i32 { std.num.clamp<i32>(n,a,std.num.max(a,b)) }
 priv fn fit(mut frames: [i32], i: u64, w: i32, h: i32) {
-    let mode = frames[i+6]
+    let mode = if frames[i+6] > 9 { 1 } else { frames[i+6] }
     if mode > 0 {
         let side = mode == 2 || mode == 3 || mode >= 6
         let row = mode >= 4
@@ -60,6 +60,13 @@ pub fn event(mut frames: [i32], id: u32, action: u32, a: i32, b: i32, w: i32, h:
                 }
                 frames[j+6] = a + 2
             }
+        },
+        // Double-clicking a tiled title bar should return to the tile on
+        // the next double click, preserving the older free-floating frame.
+        9 => {
+            let mode = frames[j+6]
+            if mode >= 2 && mode <= 9 { frames[j+6] = mode + 10 }
+            else if mode >= 12 && mode <= 19 { frames[j+6] = mode - 10 }
         },
         8 => {
             for n in 0..count {
@@ -200,5 +207,58 @@ test "tile, reflow on resize, and restore the original floating frame" {
     assert event(mut f,0,7,0,0,999,701) == 0
     assert f[2]+f[4] == 999 && f[3]+f[5] == 701
     assert event(mut f,0,3,0,0,999,701) == 0
+    assert f[2] == 28 && f[3] == 34 && f[4] == 520 && f[5] == 400
+}
+
+// Use a single seam for all visible tiled rows on this desktop. A permille
+// position scales with the screen. Respect each app's minimum usable width.
+@export("split")
+pub fn split(mut frames: [i32], w: i32, ratio: i32) -> i32 {
+    let left: i32 = 0
+    let right: i32 = 0
+    for n in 0..frames.len()/12 {
+        let i = n*12
+        let mode = frames[i+6]
+        if frames[i] != 1 || mode < 2 || mode > 9 || mode == 4 || mode == 5 { continue }
+        if mode % 2 == 0 { left = std.num.max(left,frames[i+11]) }
+        else { right = std.num.max(right,frames[i+11]) }
+    }
+    if left == 0 || right == 0 || left+right+4 > w { return 0 }
+    let x = clamp(w*clamp(ratio,0,1000)/1000,left+2,w-right-2)
+    for n in 0..frames.len()/12 {
+        let i = n*12
+        let mode = frames[i+6]
+        if frames[i] != 1 || mode < 2 || mode > 9 || mode == 4 || mode == 5 { continue }
+        if mode % 2 == 0 {
+            frames[i+2] = 0
+            frames[i+4] = x-2
+        } else {
+            frames[i+2] = x+2
+            frames[i+4] = w-x-2
+        }
+    }
+    x
+}
+
+test "resize adjacent panes, respect minimum widths and ignore another desktop" {
+    let f = [0i32;36]
+    f[0] = 1; f[6] = 2; f[11] = 360
+    f[12] = 1; f[18] = 7; f[23] = 330
+    f[24] = 5; f[30] = 3; f[35] = 850
+    assert split(mut f,1200,600) == 720
+    assert f[4] == 718 && f[14] == 722 && f[16] == 478
+    assert split(mut f,1200,900) == 868 && f[16] == 330
+    assert split(mut f,1200,90) == 362 && f[4] == 360
+    assert split(mut f,600,490) == 0
+}
+
+test "maximize and restore a quarter without forgetting the floating frame" {
+    let f = [1i32,1,28,34,520,400,0,0,0,0,0,320]
+    assert event(mut f,0,6,7,0,1200,800) == 0
+    assert event(mut f,0,9,0,0,1200,800) == 0
+    assert f[4] == 1200 && f[5] == 800
+    assert event(mut f,0,9,0,0,1000,700) == 0
+    assert f[2] == 502 && f[3] == 352 && f[4] == 498 && f[5] == 348
+    assert event(mut f,0,3,0,0,1000,700) == 0
     assert f[2] == 28 && f[3] == 34 && f[4] == 520 && f[5] == 400
 }

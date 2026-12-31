@@ -8,7 +8,7 @@ Cove is a Mac-inspired desktop that runs in a browser tab. Write a document, cha
 
 ## Try this first
 
-1. Choose **View → Toggle Full Screen**. Click the multicolored grid in the Dock to explore all 16 apps.
+1. Choose **View → Toggle Full Screen**. Click the multicolored grid in the Dock to explore all 21 apps.
 2. In Files, double-click **Trip budget**. Select B2, type `3` and press Return. The total in D6 changes from 5,800 to 6,650.
 3. Open **Python Lab**. Click **Run** to plot the included example. Choose **Open in Sheets** to edit the series as a spreadsheet.
 4. Drag Writer to the left edge of the desktop and Sheets to the right. Click the four squares in the menu bar to see all open windows, including minimized ones.
@@ -16,20 +16,48 @@ Cove is a Mac-inspired desktop that runs in a browser tab. Write a document, cha
 
 ![Cove desktop with Files and calendar and clock widgets](images/preview.png)
 
+## From Terminal to Code
+
+Open **Terminal** and run these commands one at a time.
+
+```sh
+mkdir Weekend
+cd Weekend
+echo print(6*7) > answer.py
+code .
+```
+
+Code opens the folder. Press **Run** to see `42` in the terminal panel. Change the expression to `6*8` and enter `cat answer.py` in that panel. Edits save to the same document in Files. Enter `open .` to see the folder in Files or use the arrow button in Code’s terminal panel to open the standalone Terminal there.
+
+![Python budget script with its result in the integrated terminal](images/code.png)
+
+- Use **Quick Open** to find a file by name. The left toolbar offers Explorer, folder search, Outline and Problems. **Edit → Find and Replace** works within the current file. Use the menu at the bottom of the toolbar to reveal the file in Files or send Python to Python Lab.
+- Enter `code demo.js` to create a script, type `console.log(7 * 8)` and press **Run** or use `js demo.js` in Terminal. Run executes Python through MicroPython and JavaScript in a worker with console output. Each run has a ten-second time limit. JavaScript has no page DOM or Node.js APIs.
+- Code highlights Blood, Python, JavaScript, Rust and JSON. It offers word and keyword completion, a symbol list and structural diagnostics. Blood and Rust compilation still requires a separate toolchain. Analysis pauses above 180,000 characters. JSON has a Format action and HTML opens a preview in Finch.
+- The editor remembers open files and the selected tab. Undo history lasts for the current editing session. Use **Export source** to keep a separate copy.
+
+## Organize files
+
+Click Documents, then select several files with Command-click or Control-click. Shift-click selects a range. Copy or cut the selection, open another folder and choose **Paste** in the path bar. You can also drag the selection onto a folder. A copied folder includes nested files. Empty a folder before moving it to Trash.
+
+Right-click a folder to pin it in the sidebar, inspect it or open it in Code or Terminal. The toolbar filters by name and sorts by modification date, name, kind or size. The import dialog accepts multiple files.
+
 ## Set up a workspace
 
 Open **Preview** and select *Welcome.pdf*. Open **Browser** using the compass in the Dock. Hover over Preview’s green button or right-click it, then choose **Browser** under **Place on the right**. Both windows stay usable while you read.
 
 ![Preview and Browser sharing the screen](images/browser.png)
 
+- **Maximize and restore.** Double-click the title bar or the address field in Browser or Finch. The menu bar and Dock stay available. Double-click again to return to your previous size or tile. Full Screen is a separate View command.
+- **Share the screen.** Drag the divider or focus it and use the arrow keys. Double-click it or press Return for equal widths. The Window menu can swap sides, arrange three or four recent windows when space permits, and keep a window on top. Choose **Window → Switch Apps** or hold Control and tap the backtick key, then release Control.
 - **Arrange windows.** Drag a title bar to a side, the bottom or a corner. The top edge fills the desktop. **Window → Move & Resize** offers all eight placements when the screen is large enough. Click green again or drag the title bar to return to the previous size. Command or Control + Shift + an arrow selects a half when focus is outside a text editor.
-- **Use multiple desktops.** Choose **Window → Mission Control** and click **+**. Drag an app preview to another desktop to move it. Control + Option + Left or Right switches desktops. Hold Shift as well to take the active window with you. Removing a desktop keeps its apps. Cove runs one window per app, with multiple tabs inside Browser.
+- **Use multiple desktops.** Choose **Window → Mission Control** and click **+**. Drag an app preview to another desktop to move it. Control + Option + Left or Right switches desktops. Hold Shift as well to take the active window with you. Removing a desktop keeps its apps. Cove runs one window per app, with multiple tabs inside Browser and Code.
 - **Personalize each space.** Pick a photo in **Settings → Appearance**. Drag Dock icons to reorder them, or right-click for pinning options. Running apps remain available until closed. Files, Launchpad and Trash have fixed positions.
 - **Check notifications.** Click the time to open Notification Center. Use **Control Center → Focus** to silence banners. Alerts are local and only run while the desktop is open.
 
 ## Browse the web
 
-Enter a domain or an HTTPS address in **Browser**. The plus button creates a tab. The bookmark button saves an address and the sidebar lists bookmarks and recent sites. Up to 100 recent addresses are stored locally. Clearing history leaves bookmarks intact. Browsing requires an internet connection. Opening the desktop itself makes no search requests.
+Enter a domain or an HTTPS address in **Browser**. The plus button creates a tab. The bookmark button saves an address and the sidebar lists bookmarks and recent sites. Up to 100 recent addresses are stored locally. Clearing history leaves bookmarks intact. Browsing requires an internet connection. On reopening, Browser restores up to 24 tabs with up to 20 entries each, including searches. Only the selected page or search loads immediately. Background tabs load when selected. Login sessions and form contents are outside the saved tab list. The sidebar lets you reopen a closed tab during the session and disable **Restore tabs on launch** to remove the saved tab list. Clearing history keeps the current page of each open tab.
 
 **On the web**, a search sends the submitted phrase to English Wikipedia for article suggestions. The results also provide a link to search DuckDuckGo in a regular tab. Cove uses sandboxed frames for external pages. [Sites can refuse embedding](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/frame-ancestors), and some scripts, cookies and sign-ins need a regular browser. Use **Open in new tab** to visit the submitted address directly. For cross-origin pages, Cove’s address field, bookmarks and navigation track addresses opened through Cove. The host browser controls navigation within an embedded page.
 
@@ -78,6 +106,11 @@ To plot a series, print a CSV header followed by numeric rows. The first column 
 | Browser | Visit a site, search, bookmark pages and switch tabs. |
 | Finch HTML | Edit the HTML and CSS of a postcard. Click the outline button to inspect layout boxes. |
 | Terminal and Python Lab | Work with local files, run Python code and plot data offline. |
+| Code | Open a project folder, edit multiple files and use the integrated terminal. |
+| Photos | Browse pictures, mark favorites, start a slideshow or choose a wallpaper. |
+| Stickies | Create a colored note, pin it above other windows or edit the same text in Notes. |
+| Contacts | Create local cards, filter the directory and export individual vCards. |
+| Activity Monitor | Inspect open Cove apps, their desktops and running times. Switch to an app or close it. |
 | Settings | Change the wallpaper, accent, brightness, Dock, widgets and notifications. |
 
 The menu bar provides alternatives to keyboard shortcuts reserved by a browser. Use ⌘K for search, ⌘E for all windows, ⌘M to minimize, ⌘N for a new item and ⌘S to save or export. Use Control in place of Command on other platforms. Right-click a Dock icon for app actions.
@@ -86,7 +119,7 @@ The menu bar provides alternatives to keyboard shortcuts reserved by a browser. 
 
 Cove stores documents, bookmarks, history, events, tasks and settings locally. Imported media and PDFs use IndexedDB. The web page, offline file and Mac app use separate storage. Opening multiple copies against the same store can cause edits to overwrite one another. The current tab remembers window positions across a reload. Files can disappear when site data is cleared, private browsing ends or storage is unavailable.
 
-Choose **File → Export All Files** for a portable `.cove` archive of files and folders outside Trash. This preserves formulas and formatting. In another copy use **File → Open or Import** and select the archive. It restores under a new folder in Documents. Calendar events, tasks and preferences stay on the original desktop. Use individual exports for standard HTML, text, Python, CSV and PNG files.
+Choose **File → Export All Files** for a portable `.cove` archive of files and folders outside Trash. This preserves formulas and formatting. In another copy use **File → Open or Import** and select the archive. It restores under a new folder in Documents. Contacts, browser sessions, calendar events, tasks and preferences stay on the original desktop. Use individual exports for standard HTML, text, Python, CSV and PNG files.
 
 Media imports are limited to 256 MiB per file, subject to local storage space. The archive accepts up to 64 MiB of media in total. If the library is larger, export the originals separately and keep a verified copy. Audio and video support depends on installed codecs. Preview displays PDF pages without editing, interactive forms or password support.
 
@@ -119,17 +152,34 @@ For changes to Blood, use [Blood 0.0.27](https://github.com/anomalyco/blood/rele
 
 ```sh
 (cd vendor/finch && node tests/layout.cjs)
-python3 -m pip install playwright
+node tests/core.cjs
+python3 -m pip install playwright==1.58.0
 python3 -m playwright install chromium webkit
 python3 tests/browser.py
 python3 tests/release.py
+python3 tests/workspace.py
+python3 tests/upgrade.py
 ```
 
-Use `CHROMIUM` to point the tests at an existing Chrome executable. The browser suites exercise both engines with external requests blocked or served by test fixtures. For an optional online check of the native Mac browser, run `Cove.app/Contents/MacOS/Cove --smoke --live-browser`. It loads blood-lang.org in a temporary profile and checks that the site has no desktop bridge. Pushes to main run the [Pages workflow](.github/workflows/pages.yml), which tests the renderer, assembles the standalone page and deploys the site. Commit regenerated Wasm alongside changes to Blood code.
+The optional upgrade test requires the Git tags `v1.0.0` and `v1.2.0` in a clone. It builds the earlier releases in temporary folders and tests the same storage profile after replacing the HTML file.
+
+Use `CHROMIUM` to point the tests at an existing Chrome executable. The browser suites exercise both engines with external requests blocked or served by test fixtures. For an optional online check of the native Mac browser, run `Cove.app/Contents/MacOS/Cove --smoke --live-browser`. It loads blood-lang.org in a temporary profile and checks that the site has no desktop bridge. Pushes to main run the [Pages workflow](.github/workflows/pages.yml), which tests the shipped Wasm and Finch renderer, builds the standalone page, runs the workspace suite in Chrome and deploys the site. Commit regenerated Wasm alongside changes to Blood code.
+
+To rebuild the bundled editor after changing its source, use the pinned dependencies and rerun the desktop build.
+
+```sh
+cd vendor/garnet
+blood test --engine native
+blood build garnet --emit cdylib --target wasm32-unknown-unknown --release --opt 3 -o src/core.wasm
+npm ci
+npm run build
+cd ../..
+python3 build.py
+```
 
 ## Implementation and references
 
-[desktop.blood](src/desktop.blood) handles window state, stacking, tiling, preview layout and calculator operations. [office.blood](src/office.blood) evaluates postfix arithmetic, range statistics and word counts. [Finch](vendor/finch/src/main.blood) builds display lists. JavaScript connects those modules to the UI, storage, document editors and worker runtime.
+[desktop.blood](src/desktop.blood) handles window state, stacking, tiling, preview layout and calculator operations. [office.blood](src/office.blood) evaluates postfix arithmetic, range statistics and word counts. [Finch](vendor/finch/src/main.blood) builds display lists. [Garnet](vendor/garnet/src/core.blood) handles syntax analysis and text search for the [CodeMirror](https://codemirror.net/) editor. See the [editor licenses](mac/Editor.txt). JavaScript connects those modules to the UI, storage, document editors and worker runtime.
 
 The project takes inspiration from [daedalOS](https://github.com/DustinBrett/daedalOS), particularly its shared file system and terminal, and from [Quick Look on Mac](https://support.apple.com/guide/mac-help/preview-a-file-mchlgtd_prev01/mac). Cove combines original SVG icons and wallpaper with [three CC0 photographs and Mozilla PDF.js](mac/CREDITS.md). The [sample generator](examples/build_samples.py) uses ReportLab, NumPy and ffmpeg to regenerate the bundled guide and silent video. Cove is an independent project.
 

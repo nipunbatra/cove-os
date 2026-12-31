@@ -4,7 +4,7 @@ finch:['#fff','#dde6f2','<circle cx="50" cy="50" r="42" fill="#108df2"/><circle 
 notes:['#fff','#e4e5e9','<path fill="#ffcc36" d="M0 0H100V29H0Z"/><path stroke="#dea422" stroke-width="2" stroke-dasharray="2 3" d="M0 23H100"/><path d="M0 49H100M0 68H100M0 87H100" stroke="#b5b8bd" stroke-width="1.6"/>'],
 terminal:['#60646a','#1a1c20','<rect x="5" y="6" width="90" height="88" rx="17" fill="#13171b"/><path d="M20 25 39 42 20 59M46 61H71" stroke="#e3ece9" stroke-width="6" fill="none" stroke-linejoin="round"/>'],
 calc:['#65686f','#393c42','<rect fill="#c3d5bd" x="11" y="10" width="78" height="22" rx="5"/>'+Array.from({length:12},(_,i)=>'<circle cx="'+(19+(i%4)*21)+'" cy="'+(46+Math.floor(i/4)*19)+'" r="8" fill="'+(i%4===3?'#ff9e24':'#f6f6f6')+'"/>').join('')],
-paint:['#fff','#e4e5eb',Array.from({length:8},(_,i)=>'<ellipse cx="50" cy="28" rx="14" ry="22" transform="rotate('+i*45+' 50 50)" fill="hsl('+i*45+',83%,54%)" opacity=".76"/>').join('')+'<circle cx="50" cy="50" r="9" fill="white"/>'],
+paint:['#feaf4b','#ea4d48','<path d="M16 69L60 14L77 28L33 83L12 91Z" fill="#fff1c1"/><path d="M16 69L60 14L77 28L33 83Z" fill="#ffe176"/><path d="M19 88L12 91L13 82Z" fill="#2e3450"/><path d="M26 68L61 24" stroke="#cc893e" stroke-width="4"/><path d="M61 13Q72 2 83 13Q92 20 78 29Z" fill="#f9faff"/><path d="M41 86Q62 65 72 70Q80 75 65 85L88 78" stroke="white" fill="none" stroke-width="4" stroke-linecap="round"/>'],
 settings:['#d7dce1','#7b818b','<circle cx="50" cy="50" r="41" fill="#434950"/><circle cx="50" cy="50" r="31" fill="none" stroke="#c8cdd6" stroke-width="16" stroke-dasharray="4.2 4.65"/><circle cx="50" cy="50" r="20" fill="none" stroke="#d6d9df" stroke-width="7"/><circle cx="50" cy="50" r="8" fill="#979daa"/>'],
 trash:['#f7f9fb','#a6b4c7','<path d="M18 19H82L75 87H25Z" fill="#edf1f7" stroke="#8793a5" stroke-width="3"/><path d="M18 25H82M33 34l3 43M50 34V77M67 34 64 77" fill="none" stroke="#a2afbf" stroke-width="5"/>'],
 folder:['#6ad7ff','#188aea','<path d="M0 30H100M0 35H100" stroke="white" stroke-opacity=".36" stroke-width="2"/>'],
@@ -36,3 +36,26 @@ Object.assign(paths,{minus:'M4 12h16',fit:'M8 3H3v5M16 3h5v5M21 16v5h-5M3 16v5h5
 glyphs.browser=glyphs.finch
 glyphs.finch=['#4fd4be','#1569a3','<path fill="none" d="M33 32L13 50 33 68M67 32L87 50 67 68M57 24L43 76" stroke="white" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>']
 Object.assign(paths,{globe:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M2 12h20M12 2c6 5 6 15 0 20-6-5-6-15 0-20',bookmark:'M5 3h14v18l-7-5-7 5z',external:'M14 3h7v7M21 3L10 14M10 5H4v15h15v-6',reload:'M20 9a8.5 8.5 0 1 0 0 7M20 3v6h-6'})
+Object.assign(glyphs,{
+ code:['#466ff7','#132d8f','<path d="M20 68L46 15H72L44 68Z" fill="#a6eaff"/><path fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" d="M31 38L13 52L31 66M69 38L87 52L69 66M58 29L42 75"/>'],
+ photos:['#fff','#ededf2',Array.from({length:8},(_,i)=>'<ellipse cx="50" cy="27" rx="12.7" ry="22" transform="rotate('+i*45+' 50 50)" fill="hsl('+(i*45+24)+',87%,53%)" fill-opacity=".76"/>').join('')],
+ stickies:['#fff691','#f1bb17','<path d="M15 25L81 16 90 82 23 89Z" fill="#ab712e44"/><path d="M14 16H85V68L66 84H14" fill="#fff496"/><path d="M66 84V68H85" fill="#ffc143"/><path d="M25 32H72M25 45H72M25 58H57" stroke="#cc943f" stroke-width="4" stroke-linecap="round"/>'],
+ contacts:['#d8b994','#a4825d','<path fill="#e8d1bc" d="M0 0H88V100H0Z"/><path d="M12 3V97" stroke="#785332" stroke-width="2" stroke-dasharray="3 3"/><circle cx="49" cy="49" r="30" fill="#ac825e"/><circle cx="49" cy="40" r="11" fill="#eddfcd"/><path d="M30 68Q33 45 49 51Q65 45 68 68Q49 83 30 68Z" fill="#eddfcd"/><path d="M88 15H100V35H88" fill="#f57254"/><path d="M88 35H100V58H88" fill="#4a9aea"/><path d="M88 58H100V82H88" fill="#79bb68"/>'],
+ monitor:['#424850','#141821','<rect x="6" y="6" width="88" height="88" fill="#192228" rx="16"/><path d="M10 32H90M10 50H90M10 68H90M32 10V90M50 10V90M68 10V90" stroke="#41515a"/><path d="M8 55H27L34 41 44 70 55 20 65 62 72 48 78 55H92" fill="none" stroke="#51ee9b" stroke-width="4" stroke-linejoin="round"/>']
+})
+Object.assign(paths,{
+ files:'M6 7V3H16L21 8V17H17M3 7H12L16 11V21H3ZM11 8V12H15',
+ console:'M3 4H21V20H3ZM7 9L10 12 7 15M13 15H17',
+ branch:'M5 3V16Q5 20 9 20H12M5 7H12M13 4H21V10H13ZM13 17H21V23H13Z',
+ panel:'M3 4H21V20H3ZM3 14H21',
+ warning:'M12 3L22 20H2ZM12 9V13M12 16V16.5',
+ up:'M5 14L12 7L19 14',down:'M5 10L12 17L19 10',
+ heart:'M12 21L4 13C-3 5 7 0 12 6C17 0 27 5 20 13Z',
+ pin:'M9 3H18L17 10 20 14H7L10 10ZM13 14V22',
+ star:'M12 2L15 9 22 10 17 15 18 22 12 18 6 22 7 15 2 10 9 9Z',
+ link:'M10 14L14 10M9 7L12 4A5 5 0 0 1 20 12L17 15M15 17L12 20A5 5 0 0 1 4 12L7 9',
+ sort:'M4 5H20M4 12H15M4 19H10M18 14L21 18 18 22',
+ edit:'M4 16L16 4 20 8 8 20H4ZM14 6L18 10',
+ stop:'M5 5H19V19H5Z',swap:'M4 7H20L16 3M20 17H4L8 21',
+ stack:'M2 7L12 2L22 7L12 12ZM2 12L12 17L22 12M2 17L12 22L22 17'
+})

@@ -20,7 +20,7 @@ def base(n):
     c.setFillColor(HexColor(light))
     c.rect(0, 0, 540, 704, fill=1, stroke=0)
     label(42, 655, 'C O V E    /    D E S K T O P    G U I D E', 10, ink, 'Helvetica-Bold')
-    label(458, 655, '1.2', 12, ink, 'Helvetica-Bold')
+    label(458, 655, '1.3', 12, ink, 'Helvetica-Bold')
     c.setStrokeColor(HexColor('#bcc6bf'))
     c.line(42, 638, 498, 638)
     c.line(42, 56, 498, 56)
@@ -54,11 +54,11 @@ for n, title, sections in [
     (2, 'Find your space', [
         ('A desktop for each task','Click the four squares in the menu bar. Use + to add a desktop.','Drag a window preview to another desktop to move it there.'),
         ('A Dock of your own','Drag icons to rearrange them. Right-click an app to keep it in','the Dock or unpin it. Launchpad always lists all the apps.'),
-        ('A different view','In Settings, choose a wallpaper for the current desktop. You can','also open a picture in Preview and set it as the wallpaper.'),
+        ('More room for a window','Double-click a title bar to fill the desktop. Double-click again','to restore it. Drag the divider to resize two tiled windows.'),
         ('A moment of quiet','Open Control Center to turn on Do Not Disturb. Click the time','to catch up on notifications and see upcoming events.')]),
     (3, 'Make something', [
         ('Bring your files','Drop an image, PDF, video or audio file onto the desktop.','Select a file in Files and press Space for a quick look.'),
-        ('Write and calculate','Open Writer for formatted text or Sheets for a budget. Change','cell B2 in Trip budget and watch D6 recalculate.'),
+        ('Edit a folder','In Terminal, type code . and press Return. Create a file called','hello.py in Code. Type print(6*7) and click Run to see 42.'),
         ('Try Python','Open Python Lab and run Waves.py. Use Open in Sheets to','turn the plotted points into a spreadsheet.'),
         ('Keep a copy','Use File > Export All Files to take your documents to another','device. Import the .cove file there to restore a new folder.')])
 ]:
