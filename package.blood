@@ -1,0 +1,5 @@
+Package {
+    name: "cove"
+    version: "1.0.0"
+    ffi: Ffi { symbols: ["window_event","calculate","overview","formula","aggregate","word_count"] }
+}

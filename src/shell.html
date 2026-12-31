@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Cove OS · A desktop in your browser</title>
+<meta name="description" content="Write a document, calculate a budget and run Python in a single browser tab. A local desktop powered by Blood and WebAssembly.">
+<meta name="theme-color" content="#18214e">
+<link rel="icon" href="data:image/svg+xml;base64,@@ICON@@">
+<style>@@CSS@@</style>
+</head>
+<body>
+<div id="wall"></div>
+<header id="menubar"></header>
+<section id="desk" aria-label="Desktop"></section>
+<nav id="dock" aria-label="Dock"></nav>
+<div id="pop" hidden></div>
+<dialog id="dialog"></dialog>
+<input type="file" id="import" hidden accept=".txt,.md,.html,.htm,.csv,.tsv,.js,.json,.py,.blood,.cove">
+<input id="tableImport" type="file" accept=".csv,.tsv" hidden><div id="notice" role="status" hidden></div>
+<script>(()=>{@@CODE@@})()</script>
+</body>
+</html>

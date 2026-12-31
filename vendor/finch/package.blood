@@ -1,0 +1,6 @@
+Package {
+    name: "finch"
+    version: "1.0.0"
+    ffi: Ffi { symbols: ["finch_render", "finch_measure", "finch_sheets", "finch_link"] }
+    deps: [Dep { name: "html", source: .Blood }]
+}

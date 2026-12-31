@@ -1,0 +1,16 @@
+const fs=require('node:fs'),assert=require('node:assert/strict')
+const render=require('../src/engine.js')(fs.readFileSync('src/finch.wasm'),(s,em)=>Array.from(s).length*em*.55)
+const html=fs.readFileSync('examples/field.html','utf8')
+const wide=render(html,880),slim=render(html,350)
+console.log(wide.title,wide.height,slim.height,wide.rules,wide.paint.length)
+assert.ok(slim.height>wide.height)
+assert.ok(wide.paint.filter(p=>p.link).length>1)
+assert.ok(wide.paint.some(p=>p.text==='from'&&p.size===46))
+assert.ok(wide.paint.some(p=>p.bg===0xffb375&&p.w>430))
+const scene=render('<h1>Hello</h1><script>boom</script><p>ok</p><p hidden>hidden</p>',410,'h1 { color: red }')
+assert.equal(scene.paint.filter(p=>p.text).map(p=>p.text).join(','),'Hello,ok')
+assert.ok(scene.paint.some(p=>p.text==='Hello'&&p.color===0xff0000))
+for(const s of ['<a href="x">πšč</a>','x < y &lt; z','表情 🍎😃 散歩','<p></p>','<b>'.repeat(1000),'a'.repeat(1500),'<div id="c">1<br>2','<p style="font-size: 1.2em">text</p>']){
+  let a=render(s,130);assert.ok(a.paint.every(t=>Number.isFinite(t.x+t.y+t.w+t.h)))
+}
+console.log('Responsive layout, links, CSS, scripts, depth, wrapping and Unicode passed.')

@@ -1,0 +1,42 @@
+name: Check and publish Cove
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Verify the bundled renderer and build a single HTML file
+        run: |
+          for module in src/*.js; do node --check "$module"; done
+          (cd vendor/finch && node tests/layout.cjs)
+          python3 build.py
+          mkdir .site
+          cp Cove.html .site/index.html
+          cp CHANGELOG.md .site/
+          python3 -m zipfile -c .site/Cove.zip Cove.html CHANGELOG.md
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: .site
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4

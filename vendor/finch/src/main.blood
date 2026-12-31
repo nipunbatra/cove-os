@@ -1,0 +1,220 @@
+namespace finch
+
+extern service Fonts {
+    fn measure(word: [u8], size: f64, flags: u32) -> f64 = "finch_measure"
+}
+
+// Host renderers paint in order. Empty text denotes a background or border.
+@derive(std.Json)
+pub struct Paint {
+    x: f64, y: f64, w: f64, h: f64, text: str = "", color: u32 = 0,
+    bg: u32 = 0x1000000, stroke: u32 = 0, border: f64 = 0.0, radius: f64 = 0.0,
+    size: f64 = 0.0, flags: u32 = 0, node: u64 = 0, link: u64 = 0,
+}
+@derive(std.Json)
+pub struct Label { tag: str, ident: str, depth: u64, href: str, size: f64, color: u32 }
+@derive(std.Json)
+pub struct Scene {
+    paint: Vec<Paint>, labels: Vec<Label>, title: str, bg: u32 = 0xffffff, height: f64 = 0.0,
+    rules: u64, limited: bool,
+}
+@derive(Copy)
+priv struct Flow {
+    id: u64, box: u64, x: f64, y: f64, width: f64,
+    first: u64, used: f64 = 0.0, line: f64 = 0.0, gap: f64 = 0.0,
+    align: u32, start: f64, after: f64, bottom: f64,
+}
+priv fn px(n: f64, width: f64) -> f64 { if n < 0.0 { -n * width } else { n } }
+priv fn flush(mut f: Flow, mut scene: Scene) {
+    if f.line > 0.0 {
+        let extra = std.num.max(0.0,f.width - f.used)
+        let shift = if f.align == 1 { extra / 2.0 } else if f.align == 2 { extra } else { 0.0 }
+        for k in f.first..scene.paint.len() {
+            scene.paint[k].x += shift
+            let offset = (f.line - scene.paint[k].h) * 0.72
+            scene.paint[k].y += offset
+        }
+        f.y += f.line
+    }
+    f.used = 0.0
+    f.line = 0.0
+    f.gap = 0.0
+    f.first = scene.paint.len()
+}
+priv fn begin(mut scene: Scene, id: u64, s: Style, left: f64, top: f64, available: f64) -> Flow {
+    let pad_l = px(s.padding.l,available) + s.border
+    let pad_r = px(s.padding.r,available) + s.border
+    let pad_t = px(s.padding.t,available) + s.border
+    let margin = px(s.margin.l,available)
+    let possible = std.num.max(1.0,available - margin - px(s.margin.r,available) - pad_l - pad_r)
+    let width = if s.width != 0.0 { std.num.min(possible,px(s.width,available)) } else { possible }
+    if s.max_width != 0.0 { width = std.num.min(width,px(s.max_width,available)) }
+    let full = width + pad_l + pad_r
+    let x = left + if s.centered { (available-full)/2.0 } else { margin }
+    let y = top + px(s.margin.t,available)
+    let index = scene.paint.len()
+    scene.paint.push(Paint { x, y, w: full, h: 0.0, bg: s.bg, border: s.border, stroke: s.stroke, radius: s.radius, node: id })
+    Flow { id, box: index, x: x+pad_l, y: y+pad_t, width, first: index+1, align: s.align,
+        start: y+pad_t, after: px(s.margin.b,available), bottom: px(s.padding.b,available)+s.border }
+}
+priv fn finish(mut scene: Scene, mut f: Flow, s: Style) -> f64 {
+    flush(mut f,mut scene)
+    let edge = std.num.max(f.y,f.start+s.height) + f.bottom
+    let y = scene.paint[f.box].y
+    scene.paint[f.box].h = edge-y
+    edge + f.after
+}
+priv fn bits(s: Style) -> u32 {
+    let b = s.family
+    if s.bold { b += 4 }
+    if s.italic { b += 8 }
+    if s.underline { b += 16 }
+    b
+}
+priv fn run(mut scene: Scene, mut f: Flow, word: str, s: Style, id: u64, link: u64) needs { Fonts } {
+    let flags = bits(s)
+    let span = s.size * s.leading
+    let i: u64 = 0
+    while i < word.len() && scene.paint.len() < 14000 {
+        let end = std.num.min(word.len(),i+1024)
+        end = word.floor_char_boundary(end)
+        let w = Fonts.measure(word[i..end],s.size,flags)
+        if f.used > 0.0 && f.used+f.gap+w > f.width { flush(mut f,mut scene) }
+        if w > f.width {
+            let lo = i
+            let hi = end
+            while hi-lo > 1 {
+                let mid = word.floor_char_boundary(lo+(hi-lo)/2)
+                if mid <= lo { break }
+                if Fonts.measure(word[i..mid],s.size,flags) <= f.width { lo = mid }
+                else { hi = mid }
+            }
+            if lo == i {
+                lo += 1
+                while lo < end && !word.is_char_boundary(lo) { lo += 1 }
+            }
+            end = lo
+            w = Fonts.measure(word[i..end],s.size,flags)
+        }
+        if f.used > 0.0 || s.pre { f.used += f.gap }
+        f.gap = 0.0
+        scene.paint.push(Paint { x: f.x+f.used, y: f.y, w, h: span, text: word[i..end].clone(),
+            color: s.color, bg: if s.block { CLEAR } else { s.bg }, size: s.size, flags, node: id, link })
+        f.used += w
+        f.line = std.num.max(f.line,span)
+        i = end
+        if i < word.len() { flush(mut f,mut scene) }
+    }
+}
+priv fn paragraph(mut scene: Scene, mut f: Flow, value: str, s: Style, id: u64, link: u64) needs { Fonts } {
+    let i: u64 = 0
+    let gap = Fonts.measure(" ",s.size,bits(s))
+    while i < value.len() && scene.paint.len() < 14000 {
+        if space(value.byte(i)) {
+            if s.pre && value.byte(i) == 10 {
+                f.line = std.num.max(f.line,s.size*s.leading)
+                flush(mut f,mut scene)
+            } else if s.pre {
+                f.gap += if value.byte(i)==9 { gap*4.0 } else { gap }
+            } else { f.gap = gap }
+            i += 1
+        } else {
+            let start = i
+            while i < value.len() && !space(value.byte(i)) { i += 1 }
+            run(mut scene, mut f, value[start..i].clone(), s, id, link)
+        }
+    }
+}
+
+pub fn layout(doc: Document, sheet: Sheet, width: f64) -> Scene needs { Fonts } {
+    let styles = cascade(doc,sheet)
+    let out = Scene { paint: [], labels: [], title: doc.title.clone(), rules: sheet.rules.len(), limited: doc.limited || sheet.limited }
+    let stack = Vec.new<Flow>()
+    let f = begin(mut out,0,styles[0],0.0,0.0,width)
+    let link: u64 = 0
+    let ordinal = Vec.filled(doc.nodes.len(),0u64)
+    for i in 0..doc.nodes.len() {
+        if out.paint.len() >= 14000 || f.y > 300000.0 { out.limited = true; break }
+        let s = styles[i]
+        out.labels.push(Label { tag: doc.nodes[i].tag.clone(), ident: doc.nodes[i].ident.clone(),
+            depth: doc.nodes[i].depth, href: doc.nodes[i].href.clone(), size: s.size, color: s.color })
+        if i == 0 { continue }
+        while f.id != 0 && doc.nodes[f.id].end <= i {
+            let y = finish(mut out,mut f,styles[f.id])
+            f = stack.pop() ?? f
+            f.y = y
+            f.first = out.paint.len()
+        }
+        if link != 0 && doc.nodes[link].end <= i { link = 0 }
+        if s.hide { continue }
+        let parent = doc.nodes[i].parent
+        let name = doc.nodes[i].tag.clone()
+        if name == "a" && doc.nodes[i].href.len() > 0 { link = i }
+        if (name == "body" || name == "html") && s.bg != CLEAR { out.bg = s.bg }
+        if s.block {
+            flush(mut f,mut out)
+            stack.push(f)
+            f = begin(mut out,i,s,f.x,f.y,f.width)
+        }
+        if name == "#text" {
+            paragraph(mut out,mut f,doc.nodes[i].text,styles[parent],parent,link)
+        } else if name == "br" {
+            f.line = std.num.max(f.line,s.size*s.leading)
+            flush(mut f,mut out)
+        } else if name == "img" && !doc.nodes[i].text.is_empty() {
+            paragraph(mut out,mut f,doc.nodes[i].text,s,i,link)
+        } else if name == "li" {
+            ordinal[parent] += 1
+            let k = ordinal[parent]
+            let mark = if doc.nodes[parent].tag == "ol" { "$k." } else { "•" }
+            paragraph(mut out,mut f,mark,s,i,link)
+            f.gap = s.size*0.45
+        }
+    }
+    loop {
+        let y = finish(mut out,mut f,styles[f.id])
+        if f.id == 0 { out.height = y; break }
+        f = stack.pop() ?? f
+        f.y = y
+        f.first = out.paint.len()
+    }
+    out
+}
+
+pub fn send(s: str, mut output: [u8]) -> u32 {
+    if s.len() > output.len() { return 0 }
+    for i in 0..s.len() { output[i] = s.byte(i) }
+    s.len().to_u32()
+}
+
+@export("finch_render")
+pub fn render(input: [u8], css: [u8], width: f64, mut output: [u8]) -> u32 needs { Fonts } {
+    if input.len() > 500000 || css.len() > 200000 { return 0 }
+    let doc = parse(std.text.from_utf8_slice(input) ?? "")
+    let style = std.text.from_utf8_slice(css) ?? ""
+    style.push("\n")
+    style.push(doc.css)
+    let sheet = stylesheet(style)
+    let scene = layout(doc,sheet,std.num.clamp<f64>(width,80.0,8192.0))
+    send(std.json.encode(scene),mut output)
+}
+
+@export("finch_sheets")
+pub fn links(input: [u8], mut output: [u8]) -> u32 {
+    let doc = parse(std.text.from_utf8_slice(input) ?? "")
+    send(std.json.encode(doc.links),mut output)
+}
+
+@export("finch_link")
+pub fn link_url(base: [u8], relative: [u8], mut output: [u8]) -> u32 {
+    let root = std.text.from_utf8_slice(base) ?? ""
+    let path = std.text.from_utf8_slice(relative) ?? ""
+    let result = try std.url.resolve(root,path)
+    match move result {
+        .Err(_) => 0,
+        .Ok(url) => {
+            if (url.scheme != "https" && url.scheme != "http") || !url.userinfo.is_empty() { return 0 }
+            send(url.text,mut output)
+        },
+    }
+}

@@ -1,0 +1,70 @@
+namespace finch
+
+priv fn style_for(node: Node, outer: Style) -> Style {
+    let s = Style { size: outer.size, color: outer.color, leading: outer.leading, family: outer.family,
+        italic: outer.italic, bold: outer.bold, pre: outer.pre, align: outer.align, underline: outer.underline }
+    match node.tag {
+        "#root" | "html" | "main" | "article" | "header" | "section" | "aside" | "nav" | "div" |
+        "footer" | "figure" | "figcaption" | "table" | "tr" | "address" | "details" | "summary" => s.block = true,
+        "head" | "meta" | "link" | "base" | "noscript" | "input" => s.hide = true,
+        "body" => { s.block = true; s.margin = edges("12",16.0) },
+        "h1" | "h2" | "h3" | "h4" | "h5" | "h6" => {
+            s.block = true
+            s.size = match node.tag { "h1" => 34.0, "h2" => 26.0, "h3" => 21.0, _ => 17.0 }
+            s.leading = 1.22
+            s.bold = true
+            s.margin = Edges { t: 14.0, b: 10.0 }
+        },
+        "p" => { s.block = true; s.margin.b = 14.0 },
+        "blockquote" => { s.block = true; s.margin = Edges { l: 25.0, b: 16.0 }; s.italic = true },
+        "hr" => { s.block = true; s.height = 1.0; s.bg = 0xcbd2db; s.margin = Edges { t: 10.0, b: 10.0 } },
+        "pre" => { s.block = true; s.pre = true; s.family = 2; s.size = 14.0; s.margin.b = 10.0 },
+        "ul" | "ol" => { s.block = true; s.padding.l = 20.0; s.margin.b = 12.0 },
+        "li" => { s.block = true; s.margin.b = 4.0 },
+        "a" => { s.color = 0x1064ae; s.underline = true },
+        "b" | "strong" | "th" => s.bold = true,
+        "i" | "em" => s.italic = true,
+        "code" | "kbd" | "samp" => s.family = 2,
+        "mark" => s.bg = 0xffe38a,
+        "small" => s.size = s.size * 0.85,
+        _ => (),
+    }
+    s
+}
+pub fn cascade(doc: Document, css: Sheet) -> Vec<Style> {
+    let all = Vec.new<Style>()
+    for i in 0..doc.nodes.len() {
+        let parent = if i == 0 { Style {} } else { all[doc.nodes[i].parent] }
+        let s = style_for(doc.nodes[i],parent)
+        if i > 0 && doc.nodes[i].tag != "#text" && !parent.hide {
+            let ids = Vec.new<u64>()
+            for rule in css.rules {
+                if matches(doc.nodes,i,rule.parts) { ids.push(rule.which) }
+            }
+            let local = declarations(doc.nodes[i].inline_css)
+            for priority in [false, true] {
+                for index in ids {
+                    for d in css.sets[index] {
+                        if d.important == priority { apply(mut s,d.name,d.value,parent.size) }
+                    }
+                }
+                for d in local {
+                    if d.important == priority { apply(mut s,d.name,d.value,parent.size) }
+                }
+            }
+        }
+        if parent.hide || doc.nodes[i].hidden { s.hide = true }
+        s.size = std.num.clamp<f64>(s.size,7.0,112.0)
+        all.push(s)
+    }
+    all
+}
+
+test "cascade considers specificity, importance, source order and inheritance" {
+    let d = parse("<main><div class='feature'><p id='intro' style='color:navy'>Hello <b>there</b></p></div></main>")
+    let s = stylesheet("#intro {font-size:27px} p{font-size:18px;color:red} main .feature > p{color:#3af !important} .feature { padding: 4px 8px }")
+    let a = cascade(d,s)
+    assert a[3].color == 0x33aaff && a[3].size == 27.0
+    assert a[5].color == 0x33aaff && a[5].bold
+    assert a[2].padding.l == 8.0
+}

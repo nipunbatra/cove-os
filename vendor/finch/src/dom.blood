@@ -1,0 +1,172 @@
+namespace finch
+
+// Preorder arena. The half-open interval [index, end) is one complete subtree.
+pub struct Node {
+    tag: str, text: str = "", ident: str = "", classes: str = "",
+    inline_css: str = "", href: str = "", parent: u64 = 0, end: u64 = 0, depth: u64 = 0,
+    hidden: bool = false,
+}
+pub struct Document {
+    nodes: Vec<Node>, css: str = "", title: str = "", links: Vec<str>, limited: bool = false,
+}
+
+pub fn lower(value: str) -> str { std.text.ascii_lower_str(value) }
+pub fn space(c: u8) -> bool { std.text.is_ascii_space(c) }
+
+priv fn name_char(c: u8) -> bool {
+    (c >= 65 && c <= 90) || (c >= 97 && c <= 122) || (c >= 48 && c <= 57) || c == 45 || c == 58 || c == 95
+}
+priv fn skip_ws(s: str, mut i: u64) {
+    while i < s.len() && space(s.byte(i)) { i += 1 }
+}
+priv fn tag_end(s: str, begin: u64) -> u64 {
+    let q: u8 = 0
+    let i = begin
+    while i < s.len() {
+        let c = s.byte(i)
+        if q != 0 {
+            if c == q { q = 0 }
+        } else if c == 34 || c == 39 { q = c }
+        else if c == 62 { break }
+        i += 1
+    }
+    i
+}
+
+priv fn attrs(mut node: Node, s: str) {
+    let i: u64 = 0
+    while i < s.len() {
+        skip_ws(s, mut i)
+        let start = i
+        while i < s.len() && name_char(s.byte(i)) { i += 1 }
+        if i == start { i += 1; continue }
+        let key = lower(s[start..i].clone())
+        skip_ws(s, mut i)
+        if key == "hidden" { node.hidden = true }
+        if i == s.len() || s.byte(i) != 61 { continue }
+        i += 1
+        skip_ws(s, mut i)
+        if i == s.len() { break }
+        let quote = s.byte(i)
+        let quoted = quote == 39 || quote == 34
+        if quoted { i += 1 }
+        let a = i
+        while i < s.len() {
+            if quoted && s.byte(i) == quote { break }
+            if !quoted && space(s.byte(i)) { break }
+            i += 1
+        }
+        let raw = s[a..i].clone()
+        if quoted && i < s.len() { i += 1 }
+        match key {
+            "id" => node.ident = html.decode_entities(raw),
+            "class" => node.classes = html.decode_entities(raw),
+            "style" => node.inline_css = html.decode_entities(raw),
+            "href" => node.href = html.decode_entities(raw),
+            "rel" | "alt" => node.text = html.decode_entities(raw),
+            _ => (),
+        }
+    }
+}
+priv fn void_tag(tag: str) -> bool {
+    match tag {
+        "br" | "hr" | "area" | "img" | "base" | "link" | "meta" | "input" | "embed" | "wbr" | "col" | "source" | "track" | "param" => true,
+        _ => false,
+    }
+}
+priv fn close(mut doc: Document, mut parents: Vec<u64>, tag: str) {
+    let d = parents.len()
+    while d > 1 {
+        d -= 1
+        if doc.nodes[parents[d]].tag == tag {
+            let end = doc.nodes.len()
+            while parents.len() > d {
+                let pos = parents.pop() ?? 0
+                doc.nodes[pos].end = end
+            }
+            return
+        }
+    }
+}
+priv fn add(mut doc: Document, stack: Vec<u64>, move node: Node) {
+    let n = move node
+    n.parent = stack[stack.len() - 1]
+    n.depth = stack.len()
+    n.end = doc.nodes.len() + 1
+    doc.nodes.push(move n)
+}
+
+pub fn parse(source: str) -> Document {
+    let doc = Document { nodes: [], links: [] }
+    doc.nodes.push(Node { tag: "#root" })
+    let stack: Vec<u64> = [0]
+    let folded = lower(source)
+    let i: u64 = 0
+    let limit = source.len()
+    while i < limit {
+        if doc.nodes.len() >= 5000 || stack.len() > 64 { doc.limited = true; break }
+        if source.byte(i) != 60 || i + 1 >= limit || !(name_char(source.byte(i+1)) || source.byte(i+1) == 47 || source.byte(i+1) == 33 || source.byte(i+1) == 63) {
+            let stop = source.find_from("<", i + 1) ?? limit
+            add(mut doc, stack, Node { tag: "#text", text: html.decode_entities(source[i..stop].clone()) })
+            i = stop
+            continue
+        }
+        if i + 4 <= limit && source[i..limit].starts_with("<!--") {
+            i = (source.find_from("-->", i + 4) ?? limit) + 3
+            continue
+        }
+        let stop = tag_end(source, i + 1)
+        if stop == limit { break }
+        i += 1
+        let closing = source.byte(i) == 47
+        if closing { i += 1 }
+        let begin = i
+        while i < stop && name_char(source.byte(i)) { i += 1 }
+        if begin == i { i = stop + 1; continue }
+        let name = lower(source[begin..i].clone())
+        let node = Node { tag: name.clone() }
+        let single = stop > i && source.byte(stop - 1) == 47
+        if !closing { attrs(mut node, source[i..stop]) }
+        i = stop + 1
+        if closing { close(mut doc, mut stack, name); continue }
+        if name == "script" || name == "style" || name == "title" || name == "svg" || name == "template" || name == "iframe" {
+            if single { continue }
+            let end = folded.find_from("</$name", i) ?? limit
+            if name == "style" {
+                doc.css.push("\n")
+                doc.css.push(source[i..end])
+            }
+            if name == "title" { doc.title = html.decode_entities(source[i..end].trim()) }
+            i = tag_end(source, end) + 1
+            continue
+        }
+        if name == "link" && lower(node.text) == "stylesheet" && !node.href.is_empty() && doc.links.len() < 4 {
+            doc.links.push(node.href.clone())
+        }
+        if name == "body" { close(mut doc, mut stack, "head") }
+        let top = doc.nodes[stack[stack.len()-1]].tag.clone()
+        if (top == "li" && name == "li") || (top == "p" && (name == "p" || name == "div" || name == "section" || name == "h1" || name == "h2")) {
+            close(mut doc, mut stack, top)
+        }
+        let index = doc.nodes.len()
+        add(mut doc, stack, move node)
+        if !single && !void_tag(name) { stack.push(index) }
+    }
+    let count = doc.nodes.len()
+    for pos in stack { doc.nodes[pos].end = count }
+    doc
+}
+
+test "quoted attributes, UTF-8, void elements, raw text and HTML entities" {
+    let d = parse("<title>A &amp; B</title><P id='foo' class=\"a > b\">µ &lt; 3<br>hi</P><script>if (a < b) {}</script><style>p{color:red}</style>")
+    assert d.title == "A & B"
+    assert d.nodes.len() == 5
+    assert d.nodes[1].classes == "a > b" && d.nodes[1].end == 5
+    assert d.nodes[2].text == "µ < 3" && d.nodes[4].parent == 1
+    assert d.css.contains("color:red")
+}
+test "malformed nesting recovers and stylesheets are discoverable" {
+    let d = parse("<link href='/main.css' rel='stylesheet'><ul><li>one<li>two</ul><p>tail")
+    assert d.links[0] == "/main.css" && d.nodes[3].end == 5
+    assert d.nodes[5].parent == 2 && d.nodes[7].parent == 0
+}

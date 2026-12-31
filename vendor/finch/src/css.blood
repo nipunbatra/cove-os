@@ -1,0 +1,233 @@
+namespace finch
+
+pub const CLEAR: u32 = 0x1000000
+
+@derive(Copy)
+pub struct Edges { t: f64 = 0.0, r: f64 = 0.0, b: f64 = 0.0, l: f64 = 0.0 }
+
+@derive(Copy)
+pub struct Style {
+    block: bool = false, hide: bool = false, pre: bool = false, centered: bool = false,
+    family: u32 = 0, bold: bool = false, italic: bool = false, underline: bool = false,
+    size: f64 = 16.0, leading: f64 = 1.4, align: u32 = 0,
+    color: u32 = 0x202632, bg: u32 = 0x1000000, stroke: u32 = 0x202632,
+    border: f64 = 0.0, radius: f64 = 0.0, width: f64 = 0.0, max_width: f64 = 0.0,
+    height: f64 = 0.0, margin: Edges = Edges {}, padding: Edges = Edges {},
+}
+pub struct Decl { name: str, value: str, important: bool }
+pub struct Rule { parts: Vec<str>, weight: u64, which: u64 }
+pub struct Sheet { rules: Vec<Rule>, sets: Vec<Vec<Decl>>, limited: bool = false }
+
+pub fn number(text: str, fallback: f64) -> f64 {
+    let n = std.num.parse_f64(text) ?? fallback
+    if std.f64.is_finite(n) { std.num.clamp<f64>(n, -10000.0, 10000.0) } else { fallback }
+}
+pub fn length(s: str, em: f64) -> f64 {
+    let n = s.len()
+    if s.ends_with("px") { return number(s[0..n-2], 0.0) }
+    if s.ends_with("rem") { return number(s[0..n-3], 0.0) * 16.0 }
+    if s.ends_with("em") { return number(s[0..n-2], 0.0) * em }
+    if s.ends_with("%") { return number(s[0..n-1], 0.0) * em / 100.0 }
+    number(s, 0.0)
+}
+priv fn dimension(s: str, em: f64) -> f64 {
+    if s.ends_with("%") { return -std.num.clamp<f64>(length(s, 1.0),0.0,1.0) }
+    std.num.clamp<f64>(length(s, em),0.0,8192.0)
+}
+priv fn channel(raw: str) -> u32 {
+    std.num.clamp<f64>(number(raw.trim(),0.0),0.0,255.0).to_u32()
+}
+pub fn color(s: str, fallback: u32) -> u32 {
+    if s.starts_with("#") {
+        if s.len() == 7 || s.len() == 4 {
+            let n = std.num.parse_u64_radix(s[1..s.len()],16) ?? 0x1000000
+            if n > 0xffffff { return fallback }
+            if s.len() == 7 { return n.to_u32() }
+            return (((n / 256) * 65536 + ((n / 16) % 16) * 256 + n % 16) * 17).to_u32()
+        }
+        return fallback
+    }
+    if s.starts_with("rgb(") && s.ends_with(")") {
+        let parts = s[4..s.len()-1].clone().split(",")
+        if parts.len() == 3 { return channel(parts[0]) * 65536 + channel(parts[1]) * 256 + channel(parts[2]) }
+    }
+    match s {
+        "white" => 0xffffff, "black" => 0, "red" => 0xff0000, "green" => 0x008000,
+        "blue" => 0x0000ff, "yellow" => 0xffff00, "orange" => 0xffa500, "pink" => 0xffc0cb,
+        "navy" => 0x000080, "purple" => 0x800080, "brown" => 0xa52a2a, "teal" => 0x008080,
+        "gray" | "grey" => 0x808080, "silver" => 0xc0c0c0, "maroon" => 0x800000,
+        "lightgray" | "lightgrey" => 0xd3d3d3, "coral" => 0xff7f50, "gold" => 0xffd700,
+        "tomato" => 0xff6347, "rebeccapurple" => 0x663399, "transparent" => CLEAR, _ => fallback,
+    }
+}
+
+priv fn edges(value: str, em: f64) -> Edges {
+    let words = std.text.split_whitespace(value)
+    let n = words.len()
+    if n == 0 { return Edges {} }
+    let t = dimension(words[0],em)
+    let r = if n >= 2 { dimension(words[1],em) } else { t }
+    let b = if n >= 3 { dimension(words[2],em) } else { t }
+    let l = if n >= 4 { dimension(words[3],em) } else { r }
+    Edges { t, r, b, l }
+}
+
+pub fn apply(mut s: Style, key: str, v: str, base: f64) {
+    let em = s.size
+    match key {
+        "color" => s.color = color(v, s.color),
+        "background" | "background-color" => s.bg = color(v, s.bg),
+        "font-size" => s.size = std.num.clamp<f64>(length(v, base), 7.0, 112.0),
+        "font-family" => {
+            if v.contains("mono") || v.contains("courier") || v.contains("menlo") { s.family = 2 }
+            else if v.contains("sans") || v.contains("arial") || v.contains("helvetica") || v.contains("system") { s.family = 0 }
+            else if v.contains("serif") || v.contains("georgia") || v.contains("times") { s.family = 1 }
+        },
+        "font-weight" => s.bold = v == "bold" || v == "bolder" || number(v,0.0) >= 600.0,
+        "font-style" => s.italic = v == "italic" || v == "oblique",
+        "text-decoration" => s.underline = v.contains("underline"),
+        "white-space" => s.pre = v == "pre" || v == "pre-wrap",
+        "line-height" => {
+            let scale = if v.ends_with("px") || v.ends_with("%") || v.ends_with("em") { length(v,em) / em } else { number(v,1.4) }
+            s.leading = std.num.clamp<f64>(scale, 1.0, 4.0)
+        },
+        "text-align" => s.align = if v == "center" { 1 } else if v == "right" { 2 } else { 0 },
+        "margin" => { s.margin = edges(v,em); s.centered = v.contains("auto") },
+        "margin-top" => s.margin.t = dimension(v,em),
+        "margin-bottom" => s.margin.b = dimension(v,em),
+        "margin-left" => { s.margin.l = dimension(v,em); s.centered = v == "auto" },
+        "margin-right" => s.margin.r = dimension(v,em),
+        "padding" => s.padding = edges(v,em),
+        "padding-top" => s.padding.t = dimension(v,em),
+        "padding-bottom" => s.padding.b = dimension(v,em),
+        "padding-left" => s.padding.l = dimension(v,em),
+        "padding-right" => s.padding.r = dimension(v,em),
+        "width" => s.width = dimension(v,em),
+        "max-width" => s.max_width = dimension(v,em),
+        "height" | "min-height" => s.height = std.num.clamp<f64>(length(v,em),0.0,4096.0),
+        "border-radius" => s.radius = std.num.clamp<f64>(length(v,em),0.0,512.0),
+        "border-color" => s.stroke = color(v,s.stroke),
+        "border-width" => s.border = std.num.clamp<f64>(length(v,em),0.0,64.0),
+        "border" => {
+            s.border = if v == "none" { 0.0 } else { 1.0 }
+            for field in std.text.split_whitespace(v) {
+                if field.ends_with("px") || field == "0" {
+                    s.border = std.num.clamp<f64>(length(field,em),0.0,64.0)
+                } else { s.stroke = color(field,s.stroke) }
+            }
+        },
+        "display" => { s.hide = v == "none"; s.block = v != "inline" },
+        _ => (),
+    }
+}
+
+pub fn declarations(source: str) -> Vec<Decl> {
+    let list = Vec.new<Decl>()
+    for segment in source.split(";") {
+        let at = segment.find(":") ?? segment.len()
+        if at == segment.len() { continue }
+        let key = lower(segment[0..at].trim())
+        let v = lower(segment[at+1..segment.len()].trim())
+        let force = v.ends_with("!important")
+        if force { v = v[0..v.len()-10].trim() }
+        if !v.is_empty() { list.push(Decl { name: move key, value: move v, important: force }) }
+    }
+    list
+}
+
+priv fn strip_comments(source: str) -> str {
+    let result = ""
+    let p: u64 = 0
+    while p < source.len() {
+        let at = source.find_from("/*", p) ?? source.len()
+        result.push(source[p..at])
+        if at == source.len() { break }
+        p = (source.find_from("*/", at+2) ?? source.len()) + 2
+    }
+    result
+}
+priv fn specificity(selector: str) -> u64 {
+    let score: u64 = 0
+    let first = true
+    for i in 0..selector.len() {
+        let c = selector.byte(i)
+        if c == 35 { score += 10000 }
+        else if c == 46 { score += 100 }
+        else if first && ((c >= 65 && c <= 90) || (c >= 97 && c <= 122)) { score += 1 }
+        first = space(c) || c == 62
+    }
+    score
+}
+pub fn stylesheet(source: str) -> Sheet {
+    let css = strip_comments(source)
+    let sheet = Sheet { rules: [], sets: [] }
+    let i: u64 = 0
+    while i < css.len() {
+        let start = css.find_from("{", i) ?? css.len()
+        if start == css.len() { break }
+        let selector = css[i..start].trim()
+        let depth: u64 = 1
+        i = start + 1
+        while i < css.len() && depth > 0 {
+            if css.byte(i) == 123 { depth += 1 }
+            if css.byte(i) == 125 { depth -= 1 }
+            i += 1
+        }
+        if depth > 0 { break }
+        if selector.starts_with("@") { continue }
+        let block = declarations(css[start+1..i-1])
+        let index = sheet.sets.len()
+        sheet.sets.push(move block)
+        for raw in selector.split(",") {
+            if sheet.rules.len() >= 256 { sheet.limited = true; return move sheet }
+            let sel = raw.trim()
+            if sel.is_empty() || sel.len() > 160 || sel.contains(":") || sel.contains("[") { continue }
+            let which = std.text.split_whitespace(sel.replace(">", " > "))
+            if which.len() > 12 { continue }
+            let weight = specificity(sel)
+            let rule = Rule { parts: move which, weight, which: index }
+            let j = sheet.rules.len()
+            while j > 0 && sheet.rules[j-1].weight > weight { j -= 1 }
+            try { sheet.rules.insert(j, move rule)? } catch { std.NotFound {} => { sheet.limited = true } }
+        }
+    }
+    sheet
+}
+
+priv fn simple(n: Node, part: str) -> bool {
+    let i: u64 = 0
+    while i < part.len() {
+        let c = part.byte(i)
+        let start = if c == 35 || c == 46 { i + 1 } else { i }
+        i = start
+        while i < part.len() && part.byte(i) != 35 && part.byte(i) != 46 { i += 1 }
+        let name = part[start..i]
+        if c == 35 { if n.ident != name { return false } }
+        else if c == 46 {
+            let present = false
+            for word in std.text.split_whitespace(n.classes) {
+                if word == name { present = true; break }
+            }
+            if !present { return false }
+        } else if name != "*" && !std.text.eq_ignore_ascii_case(name,n.tag) { return false }
+    }
+    true
+}
+pub fn matches(nodes: Vec<Node>, target: u64, parts: Vec<str>) -> bool {
+    let count = parts.len()
+    if count == 0 { return false }
+    let i = target
+    let direct = true
+    while count > 0 {
+        count -= 1
+        if parts[count] == ">" { direct = true; continue }
+        while i != 0 && !simple(nodes[i],parts[count]) {
+            if direct { return false }
+            i = nodes[i].parent
+        }
+        if i == 0 { return false }
+        i = nodes[i].parent
+        direct = false
+    }
+    true
+}
