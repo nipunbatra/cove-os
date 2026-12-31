@@ -23,7 +23,7 @@ This release includes both the 1.1 and 1.2 milestones. Try opening **Browser** a
 ### Browser and Finch
 
 - Use the **compass** in the Dock for Browser. Open HTTPS addresses, keep multiple tabs, search, revisit history and save bookmarks. Use the sidebar to remove entries or clear history.
-- Browser on the web offers Wikipedia results in Cove and a DuckDuckGo search link. Sites control whether they can appear inside another page. **Open in new tab** opens the original address in the host browser.
+- Browser on the web offers Wikipedia results in Cove and a DuckDuckGo search link. The Blood favorite opens directly in a regular tab because the site blocks embedding. **Open in new tab** opens the original address in the host browser.
 - Browser on macOS loads sites in independent WebKit views without the desktop’s native file bridge. It follows links, updates the page title and location, and uses DuckDuckGo for searches.
 - **Finch HTML** still renders the included examples and local HTML with Blood. Web addresses now open in Browser, fixing the stale sample page after failed remote requests.
 

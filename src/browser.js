@@ -64,7 +64,11 @@ builders.browser=()=>{
    schedule()
  }
  function start(t){
-   const favorites=quick.map(([name,url,letter,bg,color],i)=>cmd(url?'webQuick:'+i:'launch:finch','<i style="background:'+bg+';color:'+color+'">'+(letter||art('finch'))+'</i>'+name)).join('')
+   const favorites=quick.map(([name,url,letter,bg,color],i)=>{
+     const tile='<i style="background:'+bg+';color:'+color+'">'+(letter||art('finch'))+'</i>'+name
+     if(!native&&url==='https://blood-lang.org/')return '<a title="Open Blood in a new tab" href="'+url+'" target="_blank" rel="noopener noreferrer">'+tile+sym('external')+'</a>'
+     return cmd(url?'webQuick:'+i:'launch:finch',tile)
+   }).join('')
    const list=marks().slice(0,8).map(({url,name},i)=>cmd('webBookmark:'+i,sym('bookmark')+'<span class="ell">'+esc(name)+'</span>','title="'+esc(url)+'"')).join('')
    t.el.innerHTML='<div class="startView"><div><h2>Favorites</h2><div class="webFav">'+favorites+'</div>'+(list?'<h2>Bookmarks</h2><div class="webMarks">'+list+'</div>':'')+'<h2>Reading List</h2><div class="readList">'+
     cmd('webRead:Yosemite_National_Park','<i></i><span>Yosemite National Park<small>Wikipedia</small></span>')+
@@ -135,7 +139,7 @@ builders.browser=()=>{
      post('open',t,{url})
    }else{
      visit(url,name)
-     if(/(^|\.)(github\.com|google\.com|duckduckgo\.com|developer\.mozilla\.org|accounts\.google\.com|youtube\.com|chatgpt\.com)$/i.test(webURL(url).hostname)){
+     if(/(^|\.)(blood-lang\.org|github\.com|google\.com|google\.co\.in|www\.w3\.org|duckduckgo\.com|developer\.mozilla\.org|accounts\.google\.com|youtube\.com|chatgpt\.com)$/i.test(webURL(url).hostname)){
        warning(t,label(url),'This site works best in its own tab. Your Cove desktop will stay open.',url)
      }else{
        t.el.innerHTML='<div class="webFoot"><span class="ell">Some sites block embedding. The address above is the original link.</span>'+link(url,'Open in new tab')+'</div>'
