@@ -23,7 +23,7 @@ function searchItems(raw){
    if(answer!=null)add(answer,'calc','Result',()=>copyAnswer(answer),'Return to copy',null,-1)
    for(const [label,id,action] of [
      ['New Note','notes','newnote'],['New Folder','folder','folder'],['Edit Widgets','settings','editWidgets'],
-     ['Sound Settings','player','pref:sound'],['Change Wallpaper','photos','pref:appearance'],
+     ['Storage and Backups','settings','pref:storage'],['Sound Settings','player','pref:sound'],['Change Wallpaper','photos','pref:appearance'],
      ['Toggle Dark Mode','settings','night'],['Mission Control','cove','overview'],['Show Desktop','cove','show'],
      ['Open Downloads','folder','dir:downloads'],['Open Documents','folder','dir:docs'],['Open Trash','trash','dir:trash']
    ])add(label,id,'Action',()=>dispatch(action))

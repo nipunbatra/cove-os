@@ -73,6 +73,8 @@ final class Desktop: NSObject, NSApplicationDelegate, WKUIDelegate, WKNavigation
         command(file, "New Spreadsheet", "", "newOffice:sheets")
         command(file, "New Note", "", "newnote")
         command(file, "Save or Export", "s", "exportActive")
+        command(file, "Browse Versions…", "", "versions")
+        command(file, "Storage and Backups…", "", "pref:storage")
         file.addItem(.separator())
         command(file, "Close Tab or Active App", "w", "closeCurrent")
         file.addItem(withTitle:"Close Desktop", action:#selector(NSWindow.performClose(_:)), keyEquivalent:"W")

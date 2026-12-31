@@ -43,9 +43,10 @@ function rangeSlider(k,label,min,max,step){
  return '<label>'+label+'<input type="range" aria-label="'+label+'" min="'+min+'" max="'+max+'" step="'+step+'" data-p="'+k+'" value="'+preferences[k]+'"></label>'
 }
 const tick=(key,label)=>'<label>'+label+'<input type="checkbox" role="switch" data-toggle="'+key+'" '+(preferences[key]?'checked':'')+'></label>'
-const paneNames={appearance:'Appearance',dock:'Desktop & Dock',sound:'Sound',notifications:'Notifications'}
-const paneIcons={appearance:'sun',dock:'desk',sound:'speaker',notifications:'bell'}
+const paneNames={appearance:'Appearance',dock:'Desktop & Dock',sound:'Sound',notifications:'Notifications',storage:'Storage'}
+const paneIcons={appearance:'sun',dock:'desk',sound:'speaker',notifications:'bell',storage:'folder'}
 function prefContent(){
+ if(prefPage==='storage')return storagePane()
  if(prefPage==='sound')return soundSettings()
  if(prefPage==='dock')return '<h3>Dock</h3><div class="prefGroup">'+rangeSlider('size','Icon size',32,76,1)+tick('magnify','Magnification')+tick('autoHide','Automatically hide the Dock')+'</div><p>Drag an icon to reorder it. Right-click to pin or remove it. Running apps stay in the Dock until you close them.</p>'+cmd('resetDock','Restore Default Dock','class="btn"')+'<h3>Desktop</h3><div class="prefGroup">'+tick('widgets','Show widgets')+tick('hideIcons','Hide desktop files')+'</div>'+cmd('editWidgets','Edit Widgets…','class="btn"')+' '+cmd('overview','Mission Control','class="btn"')
  if(prefPage==='notifications')return '<h3>Notification Center</h3><div class="prefGroup">'+tick('quiet','Do Not Disturb')+tick('noBanners','Hide banners')+'</div><p>Click the date and time to see recent activity. Events, due reminders and timers appear while Cove is open. Do Not Disturb keeps them in Notification Center and silences banners.</p>'+cmd('testAlert','Send Test Notification','class="btn"')+' '+cmd('clearAlerts','Clear All','class="btn"')
@@ -59,7 +60,7 @@ function prefContent(){
 builders.settings=()=>{
  const c=content('settings')
  const pos=$('.prefPage',c)?.scrollTop||0
- c.innerHTML='<aside><div class="settingsBrand">'+art('cove')+'<b>Cove OS<small>Version 1.4</small></b></div>'+Object.keys(paneNames).map(k=>cmd('pref:'+k,sym(paneIcons[k])+paneNames[k],'class="'+(prefPage===k?'chosen':'')+'"')).join('')+'</aside><div class="prefPage">'+prefContent()+'</div>'
+ c.innerHTML='<aside><div class="settingsBrand">'+art('cove')+'<b>Cove OS<small>Version 1.5</small></b></div>'+Object.keys(paneNames).map(k=>cmd('pref:'+k,sym(paneIcons[k])+paneNames[k],'class="'+(prefPage===k?'chosen':'')+'"')).join('')+'</aside><div class="prefPage">'+prefContent()+'</div>'
  $('.prefPage',c).scrollTop=pos
 }
 actions.pref=k=>{prefPage=k;launch('settings');builders.settings();$('.prefPage').scrollTop=0;saveWindows()}
@@ -171,4 +172,4 @@ actions.panel=(k,el)=>{
  popup(el,notificationHTML())
 }
 actions.desktopMenu=()=>popupAt(innerWidth/3,34,spacesMenu())
-actions.changes=()=>dialogBox('<div class="about">'+art('cove')+'<h2>Cove OS 1.4</h2><p>Open App Store from the Dock to add Focus Timer, Unit Converter and Text Tools. They work offline.</p><p>In Files, Notes, Terminal or Writer choose File → New Window. Double-click the title bar to maximize and restore.</p><p>Press ⌘K for Spotlight. Try 12 km to mi or search for a file. Use Space in Files for Quick Look, then use arrow keys to browse.</p><p>Right-click the desktop to edit widgets. Play Tides in Player and use the speaker in the menu bar to adjust the volume.</p>'+cmd('quitDialog','Done','class="btn primary"')+'</div>')
+actions.changes=()=>dialogBox('<div class="about">'+art('cove')+'<h2>Cove OS 1.5</h2><p>Open File → Browse Versions to recover earlier work. Back up your preferences in Settings → Storage.</p><p>Open App Store from the Dock to add Focus Timer, Unit Converter and Text Tools. They work offline.</p><p>In Files, Notes, Terminal or Writer choose File → New Window. Double-click the title bar to maximize and restore.</p><p>Press ⌘K for Spotlight. Try 12 km to mi or search for a file. Use Space in Files for Quick Look, then use arrow keys to browse.</p><p>Right-click the desktop to edit widgets. Play Tides in Player and use the speaker in the menu bar to adjust the volume.</p>'+cmd('quitDialog','Done','class="btn primary"')+'</div>')

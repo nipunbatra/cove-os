@@ -16,6 +16,14 @@ Cove is a Mac-inspired desktop that runs in a browser tab. Write a document, cha
 
 ![Cove desktop with Files and calendar and clock widgets](images/preview.png)
 
+## Recover work in 1.5
+
+Use **File → Browse Versions** or right-click a document in Files. Cove keeps the previous text on the first edit and at most once every 30 seconds per file while typing. Choose **Save Version** to capture the current text immediately. A restore saves the outgoing content first. Versions cover text, code, Writer formatting and Sheets data. Names, locations and imported media stay unchanged. History is local and bounded to 12 entries per document, 60 overall and 600,000 UTF-16 code units of text. Older entries roll off. Clearing history and emptying Trash remove the associated versions permanently.
+
+Open **Settings → Storage** for a conservative estimate of origin-wide usage against a 5 MiB budget. Notifications begin near 80%. Browser limits vary. Media lives separately in IndexedDB. If a write fails, keep the desktop open, export your work and free space before retrying. If another tab has saved, **Review → Keep Copies & Reload** preserves new or edited files in a folder in Documents. Local preference changes, deletions and moves are discarded. This check reduces stale writes. Avoid simultaneous editing because browser storage offers no atomic compare-and-swap.
+
+Export files and settings separately. A **.covesettings** file contains appearance, built-in wallpaper, widget order on this desktop, Dock pins, size, volume and notification preferences. Import checks its format and checksum for accidental damage. Choose files you trust. The checksum does not authenticate a sender. Unavailable apps are skipped and a custom photo becomes the built-in Cove wallpaper. Return to Storage to undo the last import. The backups omit prior versions, Trash, browser state, contacts, appointments and reminders.
+
 ## Explore version 1.4
 
 Open the blue shopping bag in the Dock. Choose **Get** for Unit Converter, Focus Timer or Text Tools. Cove adds the app to Launchpad, Spotlight, Applications and Terminal. Use **Installed** to remove an optional app. All three are included in the standalone download. Installation enables a local tool and makes no store or payment request.
@@ -177,6 +185,7 @@ python3 tests/browser.py
 python3 tests/release.py
 python3 tests/workspace.py
 python3 tests/seaside.py
+python3 tests/recovery.py
 python3 tests/audio.py
 python3 tests/upgrade.py
 ```

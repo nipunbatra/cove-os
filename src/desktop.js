@@ -9,7 +9,7 @@ const scratch=core.blood_alloc(524288,16)
 const apps={
  files:['Files',730,450,365],browser:['Browser',1000,675,350],finch:['Finch HTML',860,625,350],writer:['Writer',790,668,360],sheets:['Sheets',913,575,360],
  notes:['Notes',475,410,334],calendar:['Calendar',800,528,355],tasks:['Reminders',476,492,334],clock:['Clock',445,372,320],
- viewer:['Preview',920,650,345],player:['Player',805,566,350],paint:['Sketch',645,480,369],calc:['Calculator',291,417,260],terminal:['Terminal',660,412,335],python:['Python Lab',940,610,385],settings:['Settings',658,538,335],
+ viewer:['Preview',920,650,345],player:['Player',805,566,350],paint:['Sketch',645,480,369],calc:['Calculator',291,417,260],terminal:['Terminal',660,412,335],python:['Python Lab',940,610,385],settings:['Settings',694,624,335],
  code:['Code',1100,708,360],photos:['Photos',892,602,350],stickies:['Stickies',383,392,285],
  contacts:['Contacts',740,514,345],monitor:['Activity Monitor',735,478,346],
  store:['App Store',950,640,355],convert:['Unit Converter',490,364,310],focus:['Focus Timer',414,407,300],textkit:['Text Tools',630,487,325]
@@ -31,16 +31,18 @@ const native=window.webkit?.messageHandlers?.cove
 const actions={}
 const scope='cove.os.v1.'+(location.protocol==='file:'?'offline':location.pathname.replace(/index\.html$/,''))
 let active='',timer,drag,sw=0,sh=0,preferences={night:false,tint:0,brightness:1,size:52,widgets:true,magnify:true,autoHide:false,walls:['valley'],accent:'blue',alerts:[],quiet:false,volume:.65,muted:false,alertVolume:.35,sounds:true,tasks:[],events:[]},docs=[],loaded=false
+let baseSave=null,versions=[]
 try{
- const saved=JSON.parse(localStorage.getItem(scope))
+ baseSave=localStorage.getItem(scope)
+ const saved=JSON.parse(baseSave)
  if(saved){
-   docs=saved.docs;Object.assign(preferences,saved.preferences);loaded=true
+   versions=saved.versions||[];docs=saved.docs;Object.assign(preferences,saved.preferences);loaded=true
    if(!saved.preferences?.walls&&preferences.tint)preferences.walls[0]='coast'
  }
 }catch{}
 if(!loaded)docs=starterDocs()
 let serial=Math.max(3,...docs.map(d=>d.id)),noteID=docs.find(d=>!d.deleted&&d.type==='txt')?.id
-function persist(){try{localStorage.setItem(scope,JSON.stringify({preferences,docs}));return true}catch{toast('Local storage is full or unavailable. Export important documents.');return false}}
+
 function toast(text){const n=$('#notice');n.hidden=false;n.textContent=text;clearTimeout(timer);timer=setTimeout(()=>n.hidden=true,3200)}
 const cmd=(k,text,extra='')=>'<button data-do="'+esc(k)+'" '+extra+'>'+text+'</button>'
 const tool=(k,name,label)=>cmd(k,sym(name),'class="tool" title="'+esc(label)+'" aria-label="'+esc(label)+'"')

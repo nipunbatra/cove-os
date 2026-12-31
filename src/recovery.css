@@ -1,0 +1,25 @@
+#saveWarning{position:fixed;z-index:805000;right:12px;top:calc(var(--top) + 9px);font-weight:600;font-size:12px;background:#ffdb92;color:#553300;border-radius:16px;padding:8px 14px;box-shadow:0 3px 12px #0002}
+.storageCard,.storageRows{border-radius:12px;border:1px solid var(--line);background:var(--pane);padding:0 14px}
+.storageCard{padding-block:13px}
+.storageRows>div,.storageCard header,.versions header,.versions footer{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.storageRows>div{justify-content:space-between;padding-block:8px;font-size:12px}
+.storageRows>div+div{border-top:1px solid var(--line)}
+.storageCard img{width:29px}
+.storageCard header{font-size:12px}
+.meter{display:flex;border-radius:5px;overflow:hidden;background:var(--line);height:16px;margin:12px 0 9px}
+.meterKey{display:flex;gap:6px 14px;flex-wrap:wrap;font-size:11px}
+.meterKey i{display:inline-block;border-radius:50%;width:8px!important;height:8px;margin-right:5px}
+.usageFiles{background:#237be8}.usageSettings{background:#31b7a4}.usageVersions{background:#fc9e28}.usageOther{background:#ab8cd5}
+dialog.versions{width:740px;max-width:95vw;padding:0;border-radius:16px}
+.versions header,.versions footer{padding:13px 16px}
+.versions header>div{max-width:52%}
+.versions img{width:36px}
+.versions small{display:block;color:var(--muted);font-size:11px}
+.timeline{display:grid;grid-template-columns:min(33%,165px) 1fr;height:min(44vh,350px);border-block:1px solid var(--line)}
+.timeline aside{overflow:auto;padding:7px}
+.timeline button{display:block;width:100%;text-align:left;border-radius:7px;padding:7px 9px;font-size:12px;white-space:normal}
+.timeline button:hover{background:var(--wash)}
+.timeline button[aria-pressed=true]{background:var(--accent);color:white}
+.timeline button[aria-pressed=true] small{color:inherit}
+.timeline pre{margin:0;white-space:pre-wrap;font:14px/1.55 var(--mono);padding:22px 24px;overflow:auto;overflow-wrap:anywhere;background:var(--paper);user-select:text;-webkit-user-select:text}
+@media(max-width:520px){.versions footer small{display:none}.versions footer{gap:4px}.versions .btn{padding:6px}.timeline pre{padding:14px 12px}.timeline button{padding:6px 4px}}

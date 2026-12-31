@@ -2,6 +2,14 @@
 
 The [live desktop](https://nipunbatra.github.io/cove-os/) follows the main branch. Version numbers identify releases that can be reproduced from a Git tag.
 
+## 1.5.0 · Documents and recovery
+
+- Choose **File → Browse Versions** in Notes, Writer, Sheets, Python Lab or Code. Inspect earlier content, save a checkpoint, restore it in place or create a copy. In Files, right-click a document to find the same command.
+- **Settings → Storage** estimates space used by documents, versions, settings and other data. A persistent warning offers a retry if writes fail. Review Trash or clear earlier versions without deleting current files.
+- If a second desktop changes the stored data, the older copy pauses saving. Keep changed files in a recovery folder and reload, or export a separate archive first.
+- Export a portable settings file. Import checks the data format and SHA-256 checksum, previews the changes and offers one undo. Personal records and browser data are excluded.
+- Added nine recovery scenarios and an upgrade check from 1.4.
+
 ## 1.4.0 · More windows, sound and an App Store
 
 Play **Tides** in Player, click the speaker in the menu bar and drag the volume slider. Open **Writer**, choose **File → New Window**, then right-click the green button and pair the two documents.

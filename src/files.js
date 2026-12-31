@@ -234,6 +234,7 @@ async function importOne(f,folder,edit=false){
    if(d)showMedia(d)
    return
  }
+ if(/\.covesettings$/i.test(f.name))return readSettings(f)
  if(/\.cove$/i.test(f.name)){
    if(f.size>112000000)return toast('This backup is too large.')
    return importArchive(await f.text())

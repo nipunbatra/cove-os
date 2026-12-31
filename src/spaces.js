@@ -49,6 +49,9 @@ actions.moreSpace=(id)=>{
 actions.lessSpace=k=>{
  const n=+k
  if(spaces<=1||n<0||n>=spaces)return
+ const undo=preferences.undoSettings
+ if(undo?.desktop===n)delete preferences.undoSettings
+ else if(undo?.desktop>n)undo.desktop--
  preferences.spaces=--spaces
  preferences.boards?.splice(n,1)
  preferences.walls.splice(n,1);preferences.ratios.splice(n,1)

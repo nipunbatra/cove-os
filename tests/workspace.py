@@ -10,7 +10,8 @@ HOME = Path(__file__).resolve().parents[1] / "Cove.html"
 
 class Desktop:
     def __init__(self, browser, engine):
-        self.page = browser.new_page(viewport={"width": 1440, "height": 920}, accept_downloads=True)
+        context = browser.new_context(viewport={"width": 1440, "height": 920}, accept_downloads=True)
+        self.page = context.new_page()
         self.page.context.route(re.compile("^https?://"), self.fixture)
         self.errors = []
         self.requests = []

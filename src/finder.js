@@ -150,7 +150,7 @@ actions.fileInfo=id=>{
 function fileTools(d){
  const key=d.type==='folder'?folderKey(d):inFolder(d)
  return ((['folder','writer'].includes(d.type)||d.type==='txt'&&codeMode(d)==null)?row('openExtra:'+d.id,'Open in New Window'):'')+(sourceDoc(d)||d.type==='folder'?row('editCode:'+d.id,'Open in Code'):'')+row('shellHere:'+key,'Open in Terminal')+
-   (d.type==='folder'?row('starFolder:'+key,folderStars().includes(key)?'Remove from Sidebar':'Pin to Sidebar'):'')+row('fileInfo:'+d.id,'Get Info')+sep+
+   (d.type==='folder'?row('starFolder:'+key,folderStars().includes(key)?'Remove from Sidebar':'Pin to Sidebar'):'')+row('fileInfo:'+d.id,'Get Info')+(versionable(d)?row('versions:'+d.id,'Browse Versions…'):'')+sep+
    row('batch:copy:'+d.id,'Copy','⌘C')+row('batch:cut:'+d.id,'Cut','⌘X')+(fileClipboard&&d.type==='folder'?row('pasteFiles:'+key,'Paste Here'):'')
 }
 // Consult the active folder even when a redraw has removed the focused row.

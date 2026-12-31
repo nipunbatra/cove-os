@@ -19,7 +19,7 @@ function buildShell(c,id,initial){
    label.textContent=python?(block.length?'...':'>>>'):'guest@cove '+(cwd==='home'?'~':directory(cwd))+' %'
    c.scrollTop=c.scrollHeight
  }
- write('Cove OS 1.4  ·  Type help for commands or code . to edit this folder.\n')
+ write('Cove OS 1.5  ·  Type help for commands or code . to edit this folder.\n')
  prompt()
  function execute(code,interactive=false,file=null){
    running=true

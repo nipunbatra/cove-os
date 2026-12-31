@@ -242,7 +242,7 @@ builders.code=()=>{
    if(d)openCode(d)
    else importFiles(e.dataTransfer.files,folder,true)
  }
- ide={sync,open,save(){if(doc&&persist()){$('#sourceSaved').textContent='Saved to Files';dirty=false;toast('Saved '+doc.name)}},destroy(){
+ ide={sync,open,current:()=>doc,save(){if(doc&&persist()){$('#sourceSaved').textContent='Saved to Files';dirty=false;toast('Saved '+doc.name)}},destroy(){
    clearTimeout(updateTimer);stopPython('code');editor.destroy();drawFiles()
  }}
  if(root.clientWidth<610)c.classList.add('noSide')

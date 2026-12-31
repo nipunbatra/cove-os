@@ -2,7 +2,7 @@ dialog.addEventListener('click',e=>{if(dialog.classList.contains('launcher')&&(e
 const dateKey=date=>[date.getFullYear(),String(date.getMonth()+1).padStart(2,'0'),String(date.getDate()).padStart(2,'0')].join('-')
 let day=dateKey(new Date()),resuming=true,clockTab='world',elapsed=0,since=0,deferred=0
 function saveWindows(){
- if(resuming||drag)return
+ if(resuming||drag||leaving)return
  try{
    const open=ids.filter(win).map(id=>[id,[...frame(id)],homeOf(id)]).sort((a,b)=>a[1][1]-b[1][1])
    const media={viewer:mediaState.viewer.doc?.id,player:mediaState.player.doc?.id}
